@@ -1,6 +1,7 @@
 import { getTjApiBaseUrl } from "@/lib/config/tjApi";
 import { tjApiServerHeaders } from "@/lib/tjApiServerHeaders";
 import { fetchTjProxyJson, type TjCachePolicy } from "@/lib/tjApiClient";
+import { unstable_rethrow } from "next/navigation";
 import type {
   CompatibilityStatus,
   Device,
@@ -13,6 +14,18 @@ import type {
 const CTX = "compatibility";
 
 const DIRECT_TIMEOUT_MS = 8000;
+
+type DirectJsonResult<T> =
+  | { kind: "ok"; data: T }
+  | { kind: "not-found" }
+  | { kind: "failed" }
+  | { kind: "unconfigured" };
+
+type CompatibilityJsonResult<T> = {
+  data: T | null;
+  /** Un 404 esplicito del backend non va confuso con timeout o indisponibilita'. */
+  definitiveNotFound: boolean;
+};
 
 /**
  * Richiesta diretta a tj-api, quando `TJ_API_BASE_URL` è configurata.
@@ -40,9 +53,9 @@ const DIRECT_TIMEOUT_MS = 8000;
 async function fetchDirectJson<T>(
   path: string,
   cachePolicy: TjCachePolicy | undefined,
-): Promise<T | null> {
+): Promise<DirectJsonResult<T>> {
   const base = getTjApiBaseUrl();
-  if (!base) return null;
+  if (!base) return { kind: "unconfigured" };
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), DIRECT_TIMEOUT_MS);
@@ -55,27 +68,55 @@ async function fetchDirectJson<T>(
         : { next: { revalidate: cachePolicy.revalidate } }),
     });
     if (!res.ok) {
+      if (res.status === 404) return { kind: "not-found" };
       console.error(`[${CTX}] upstream ${res.status} su ${path}`);
-      return null;
+      return { kind: "failed" };
     }
-    return (await res.json()) as T;
+    return { kind: "ok", data: (await res.json()) as T };
   } catch (e) {
+    // Le eccezioni di controllo di Next (redirect/notFound/dynamic rendering)
+    // non sono errori di rete e devono raggiungere il framework. In
+    // particolare, ingoiare DYNAMIC_SERVER_USAGE trasforma un 404 ISR in 500.
+    unstable_rethrow(e);
     console.error(`[${CTX}] fetch diretto fallito su ${path}:`, e);
-    return null;
+    return { kind: "failed" };
   } finally {
     clearTimeout(timer);
   }
 }
 
-/** Diretto se possibile, altrimenti proxy: nessun percorso viene rimosso. */
+/**
+ * Diretto se possibile, altrimenti proxy.
+ *
+ * Il 404 del backend e' definitivo: ripeterlo con `no-store` dentro una pagina
+ * ISR la renderebbe dinamica proprio nel ramo che deve semplicemente mostrare
+ * la pagina non trovata.
+ */
+async function fetchCompatibilityResult<T>(
+  path: string,
+  context: string,
+  cachePolicy?: TjCachePolicy,
+): Promise<CompatibilityJsonResult<T>> {
+  const direct = await fetchDirectJson<T>(path, cachePolicy);
+  if (direct.kind === "ok") {
+    return { data: direct.data, definitiveNotFound: false };
+  }
+  if (direct.kind === "not-found") {
+    return { data: null, definitiveNotFound: true };
+  }
+  return {
+    data: await fetchTjProxyJson<T>(path, context, undefined, cachePolicy),
+    definitiveNotFound: false,
+  };
+}
+
 async function fetchCompatibilityJson<T>(
   path: string,
   context: string,
   cachePolicy?: TjCachePolicy,
 ): Promise<T | null> {
-  const direct = await fetchDirectJson<T>(path, cachePolicy);
-  if (direct !== null) return direct;
-  return fetchTjProxyJson<T>(path, context, undefined, cachePolicy);
+  const result = await fetchCompatibilityResult<T>(path, context, cachePolicy);
+  return result.data;
 }
 
 /**
@@ -128,24 +169,25 @@ export async function fetchDeviceDetail(slug: string): Promise<DeviceDetailPaylo
   const enc = encodeURIComponent(slug);
   // Senza politica di cache esplicita il fetch sarebbe `no-store`, che renderebbe
   // dinamica l'intera pagina annullandone il `revalidate`.
-  const cached = await fetchCompatibilityJson<DeviceDetailPayload>(
+  const cached = await fetchCompatibilityResult<DeviceDetailPayload>(
     `/api/compatibility/device/${enc}`,
     `${CTX}/device`,
     { revalidate: DEVICE_DETAIL_REVALIDATE_S },
   );
-  if (cached) return cached;
+  if (cached.data) return cached.data;
+  if (cached.definitiveNotFound) return null;
 
   /**
-   * Fallback anticache: se una singola scheda ha avuto una 404/timeout
-   * transitoria durante ISR, la risposta nulla può rimanere nella Data Cache e
-   * far scattare `notFound()` anche quando l'API è tornata valida. Prima di
-   * dichiarare davvero assente il dispositivo, riproviamo live.
+   * Fallback anticache: se una singola scheda ha avuto un timeout o un 5xx
+   * transitorio durante ISR, riproviamo live prima di dichiarare assente il
+   * dispositivo. Un 404 esplicito e' gia' stato restituito sopra senza retry.
    */
-  return fetchCompatibilityJson<DeviceDetailPayload>(
+  const live = await fetchCompatibilityResult<DeviceDetailPayload>(
     `/api/compatibility/device/${enc}`,
     `${CTX}/device-live-fallback`,
     "no-store",
   );
+  return live.data;
 }
 
 export async function fetchOsDetail(

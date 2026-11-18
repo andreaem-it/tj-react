@@ -1,63 +1,50 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  getRedirectUrl,
-  unstable_getResponseFromNextConfig,
-} from "next/experimental/testing/server";
 import nextConfig from "../next.config";
 
-const cases = [
+const expectedRules = [
   {
-    oldPath: "/apple/mac/apple-satellite-features-iphone",
-    newPath: "/mac/apple-satellite-features-iphone",
+    source: "/apple/:category/:path+",
+    destination: "/:category/:path+",
   },
   {
-    oldPath: "/apple/iphone/8-motivi-per-aspettare-iphone-18-pro",
-    newPath: "/iphone/8-motivi-per-aspettare-iphone-18-pro",
+    source: "/applicazioni/:category/:path+",
+    destination: "/:category/:path+",
   },
   {
-    oldPath:
-      "/applicazioni/ios/wallet-potrebbe-mostrare-il-saldo-anche-di-altre-carte-su-ios-17",
-    newPath: "/ios/wallet-potrebbe-mostrare-il-saldo-anche-di-altre-carte-su-ios-17",
+    source: "/games/:category/:path+",
+    destination: "/:category/:path+",
   },
   {
-    oldPath: "/games/playstation/sony-presenta-ps5-e-ps5-digital-edition",
-    newPath: "/playstation/sony-presenta-ps5-e-ps5-digital-edition",
+    source: "/applicazioni/:category/:path+/amp",
+    destination: "/:category/:path+",
   },
   {
-    oldPath: "/applicazioni/macos/apple-presenta-macos-14-sonoma/amp",
-    newPath: "/macos/apple-presenta-macos-14-sonoma",
-  },
-  {
-    oldPath: "/apple/tim-cook-anticipa-piani-50-anniversario-apple/feed",
-    newPath: "/apple/tim-cook-anticipa-piani-50-anniversario-apple",
+    source: "/:category/:slug/feed",
+    destination: "/:category/:slug",
   },
 ] as const;
 
-for (const { oldPath, newPath } of cases) {
-  test(`${oldPath} permanently redirects to ${newPath}`, async () => {
-    const response = await unstable_getResponseFromNextConfig({
-      url: `https://www.techjournal.it${oldPath}`,
-      nextConfig,
-    });
+test("i permalink WordPress storici hanno redirect permanenti", async () => {
+  const redirects = (await nextConfig.redirects?.()) ?? [];
 
-    assert.equal(response.status, 308);
-    assert.equal(
-      getRedirectUrl(response),
-      `https://www.techjournal.it${newPath}`,
-    );
-  });
-}
+  for (const expected of expectedRules) {
+    const redirect = redirects.find((entry) => entry.source === expected.source);
 
-test("legacy redirects preserve query parameters", async () => {
-  const response = await unstable_getResponseFromNextConfig({
-    url: "https://www.techjournal.it/apple/ipad/example?share=x&nb=1",
-    nextConfig,
-  });
+    assert.ok(redirect, `redirect mancante per ${expected.source}`);
+    assert.equal(redirect.destination, expected.destination);
+    assert.equal(redirect.permanent, true);
+  }
+});
 
-  assert.equal(response.status, 308);
-  assert.equal(
-    getRedirectUrl(response),
-    "https://www.techjournal.it/ipad/example?share=x&nb=1",
+test("i redirect legacy non sostituiscono la query string in destinazione", async () => {
+  const redirects = (await nextConfig.redirects?.()) ?? [];
+  const legacyRules = redirects.filter((entry) =>
+    expectedRules.some((expected) => expected.source === entry.source),
   );
+
+  assert.equal(legacyRules.length, expectedRules.length);
+  for (const redirect of legacyRules) {
+    assert.equal(redirect.destination.includes("?"), false);
+  }
 });

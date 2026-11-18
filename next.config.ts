@@ -13,6 +13,13 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@mep-agency/next-iubenda"],
   async redirects() {
     return [
+      // Slug usati dal primo catalogo Compatibility e gia' scoperti da Google.
+      // Il database corrente usa il numero di generazione senza suffisso `-gen`.
+      ...[1, 2, 3].map((generation) => ({
+        source: `/compatibility/device/iphone-se-${generation}-gen`,
+        destination: `/compatibility/device/iphone-se-${generation}`,
+        permanent: true,
+      })),
       // Preserve SEO equity from the former nested WordPress permalink scheme.
       // Put AMP/feed variants first so they land on the canonical article URL.
       {
