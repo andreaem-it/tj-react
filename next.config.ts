@@ -44,7 +44,10 @@ const nextConfig: NextConfig = {
           permanent: true,
         },
         {
-          source: `/${section}/:category/:path+`,
+          // La vista /reader è una route valida (noindex, canonical sull'articolo),
+          // non una vecchia URL WordPress. Escludere il suffisso evita che
+          // /apple/:slug/reader venga riscritto in /:slug/reader e finisca in 404.
+          source: `/${section}/:category/:path((?!reader$).+)`,
           destination: "/:category/:path+",
           permanent: true,
         },
