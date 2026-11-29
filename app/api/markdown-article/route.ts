@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { fetchPostBySlug, getCategoryUrlSlugFromWpSlug } from "@/lib/api";
 import { SITE_URL } from "@/lib/constants";
-import { estimateMarkdownTokens, htmlToMarkdown } from "@/lib/markdown";
+import { estimateMarkdownTokens } from "@/lib/markdown";
+import { articleToMarkdown } from "@/lib/articleMarkdown";
 
 export const revalidate = 300;
 
@@ -49,21 +50,7 @@ export async function GET(request: Request) {
   }
 
   const canonicalUrl = `${SITE_URL.replace(/\/$/, "")}/${postCategory}/${post.slug}`;
-  const published = new Date(post.date);
-  const hasValidPublishedDate = !Number.isNaN(published.getTime());
-  const metadata = [
-    `- URL canonico: ${canonicalUrl}`,
-    `- Autore: ${post.authorName}`,
-    hasValidPublishedDate ? `- Pubblicato: ${published.toISOString()}` : null,
-    `- Categoria: ${post.categoryName}`,
-  ].filter((part): part is string => Boolean(part));
-  const sections = [
-    `# ${post.title}`,
-    metadata.join("\n"),
-    post.excerpt?.trim() ? `> ${post.excerpt.trim()}` : null,
-    htmlToMarkdown(post.content),
-  ].filter((part): part is string => Boolean(part));
-  const markdown = `${sections.join("\n\n")}\n`;
+  const markdown = articleToMarkdown({ ...post, canonicalUrl });
 
   const headers = new Headers({
     "content-type": "text/markdown; charset=utf-8",
@@ -72,7 +59,11 @@ export async function GET(request: Request) {
     "x-markdown-tokens": String(estimateMarkdownTokens(markdown)),
     Link: `</api>; rel="service-desc", </docs>; rel="service-doc", </.well-known/api-catalog>; rel="api-catalog"`,
   });
-  if (hasValidPublishedDate) headers.set("last-modified", published.toUTCString());
+  const modified = post.modified?.trim() || post.date;
+  const modifiedDate = new Date(modified);
+  if (!Number.isNaN(modifiedDate.getTime())) {
+    headers.set("last-modified", modifiedDate.toUTCString());
+  }
 
   return new NextResponse(markdown, {
     status: 200,
