@@ -37,6 +37,34 @@ export function articleMetadataModifiedAt(modified: string | undefined, publishe
   return new Date(latestTime).toISOString();
 }
 
+export type NormalizedArticleAuthor<T> = Omit<T, "authorName" | "authorSlug" | "modified"> & {
+  authorName: string;
+  authorSlug?: string;
+  modified?: string;
+};
+
+export function normalizeArticleAuthor<T extends {
+  authorName: string;
+  authorSlug?: string;
+  date: string;
+  modified?: string;
+}>(post: T): NormalizedArticleAuthor<T> {
+  const rawName = typeof post.authorName === "string" ? post.authorName.trim() : "";
+  const name = rawName && rawName.toLowerCase() !== "admin" ? rawName : ANDREA_EMILI.name;
+  const authorSlug = name === ANDREA_EMILI.name ? ANDREA_EMILI.slug : post.authorSlug;
+  const changed = name !== post.authorName || authorSlug !== post.authorSlug;
+  if (!changed) return post;
+
+  return {
+    ...post,
+    authorName: name,
+    authorSlug,
+    ...(name === ANDREA_EMILI.name && {
+      modified: articleMetadataModifiedAt(post.modified, post.date),
+    }),
+  };
+}
+
 export const TECHJOURNAL_SOCIAL_PROFILES = [
   "https://www.facebook.com/techjournal.it",
   "https://www.instagram.com/techjournal.it",

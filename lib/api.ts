@@ -1,6 +1,6 @@
 import https from "node:https";
 import { unstable_cache } from "next/cache";
-import { ANDREA_EMILI, articleMetadataModifiedAt } from "@/lib/editorialIdentity";
+import { ANDREA_EMILI, normalizeArticleAuthor } from "@/lib/editorialIdentity";
 import { fetchWithTimeout } from "@/lib/http/fetchWithTimeout";
 import { API_BASE, buildWpTjRequestHeaders, WP_BASE, logApiUrl } from "@/lib/constants";
 import { resolveCategoryByUrlSlug } from "@/lib/categorySlugs";
@@ -639,20 +639,7 @@ export async function fetchTrendingWeekAndMonth(params: {
 }
 
 function normalizePostAuthor(post: PostWithMeta): PostWithMeta {
-  const rawName = typeof post.authorName === "string" ? post.authorName.trim() : "";
-  const name = rawName && rawName.toLowerCase() !== "admin" ? rawName : ANDREA_EMILI.name;
-  const authorSlug = name === ANDREA_EMILI.name ? ANDREA_EMILI.slug : post.authorSlug;
-  const changed = name !== post.authorName || authorSlug !== post.authorSlug;
-  if (!changed) return post;
-
-  return {
-    ...post,
-    authorName: name,
-    authorSlug,
-    ...(name === ANDREA_EMILI.name && {
-      modified: articleMetadataModifiedAt(post.modified, post.date),
-    }),
-  };
+  return normalizeArticleAuthor(post);
 }
 
 /**
