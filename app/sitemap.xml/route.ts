@@ -27,9 +27,10 @@ const SEGMENTS = [
 
 export async function GET(): Promise<Response> {
   const base = SITE_URL.replace(/\/$/, "");
-  const now = new Date();
-  const entries = SEGMENTS.map((path) => ({ url: `${base}/${path}`, lastModified: now }));
-  const xml = renderSitemapIndexXml(entries, now);
+  // Non misurando la data di modifica di ogni sitemap segmentata, omettiamo
+  // lastmod invece di dichiarare falsamente che cambia a ogni rigenerazione.
+  const entries = SEGMENTS.map((path) => ({ url: `${base}/${path}` }));
+  const xml = renderSitemapIndexXml(entries, new Date());
 
   return new Response(xml, {
     status: 200,

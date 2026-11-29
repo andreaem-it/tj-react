@@ -94,7 +94,7 @@ export async function buildArticleEntries(): Promise<SitemapEntry[]> {
 export async function buildTopicEntries(): Promise<SitemapEntry[]> {
   const b = base();
   const now = new Date();
-  const entries: SitemapEntry[] = [{ url: `${b}/topic`, lastModified: now, changeFrequency: "weekly", priority: 0.7 }];
+  const entries: SitemapEntry[] = [{ url: `${b}/topic`, changeFrequency: "weekly", priority: 0.7 }];
 
   const hubArticleCounts = await Promise.all(
     HUB_TOPICS.map(async (topic) => {
@@ -119,9 +119,8 @@ export async function buildTopicEntries(): Promise<SitemapEntry[]> {
 /** Dispositivi e sistemi operativi del database Compatibilità. */
 export async function buildCompatibilityEntries(): Promise<SitemapEntry[]> {
   const b = base();
-  const now = new Date();
   const entries: SitemapEntry[] = [
-    { url: `${b}/compatibility`, lastModified: now, changeFrequency: "weekly", priority: 0.85 },
+    { url: `${b}/compatibility`, changeFrequency: "weekly", priority: 0.85 },
   ];
 
   const [devicesPayload, osPayload] = await Promise.all([
@@ -134,7 +133,6 @@ export async function buildCompatibilityEntries(): Promise<SitemapEntry[]> {
     if (!slug) continue;
     entries.push({
       url: `${b}/compatibility/device/${encodeURIComponent(slug)}`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.75,
     });
@@ -145,7 +143,6 @@ export async function buildCompatibilityEntries(): Promise<SitemapEntry[]> {
     if (!slug) continue;
     entries.push({
       url: `${b}/compatibility/os/${encodeURIComponent(slug)}`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.75,
     });
@@ -157,16 +154,14 @@ export async function buildCompatibilityEntries(): Promise<SitemapEntry[]> {
 /** Prodotti Price Radar la cui pagina è davvero indicizzabile (non l'elenco grezzo). */
 export async function buildPriceRadarEntries(): Promise<SitemapEntry[]> {
   const b = base();
-  const now = new Date();
   const entries: SitemapEntry[] = [
-    { url: `${b}/price-radar`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
+    { url: `${b}/price-radar`, changeFrequency: "daily", priority: 0.9 },
   ];
 
   const indexableProductAsins = await getIndexableProductAsins().catch(() => new Set<string>());
   for (const asin of indexableProductAsins) {
     entries.push({
       url: `${b}/price-radar/${encodeURIComponent(asin)}`,
-      lastModified: now,
       changeFrequency: "daily",
       priority: 0.65,
     });
@@ -178,9 +173,8 @@ export async function buildPriceRadarEntries(): Promise<SitemapEntry[]> {
 /** Home, archivi di categoria e pagine istituzionali: tutto ciò che non è articolo, topic, compatibilità o Price Radar. */
 export async function buildPageEntries(): Promise<SitemapEntry[]> {
   const b = base();
-  const now = new Date();
   const entries: SitemapEntry[] = [
-    { url: b, lastModified: now, changeFrequency: "daily", priority: 1 },
+    { url: b, changeFrequency: "daily", priority: 1 },
   ];
 
   let categories: Awaited<ReturnType<typeof fetchCategories>> = [];
@@ -209,24 +203,23 @@ export async function buildPageEntries(): Promise<SitemapEntry[]> {
     const urlSlug = getCategoryUrlSlug(cat);
     entries.push({
       url: `${b}/${urlSlug}`,
-      lastModified: now,
       changeFrequency: "daily",
       priority: 0.8,
     });
   }
 
-  entries.push({ url: `${b}/docs`, lastModified: now, changeFrequency: "monthly", priority: 0.35 });
+  entries.push({ url: `${b}/docs`, changeFrequency: "monthly", priority: 0.35 });
 
   entries.push(
-    { url: `${b}/confronta-iphone`, lastModified: now, changeFrequency: "weekly", priority: 0.85 },
-    { url: `${b}/chi-siamo`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
-    { url: `${b}/contatti`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
-    { url: `${b}/lavora-con-noi`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
-    { url: `${b}/politica-editoriale`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
-    { url: `${b}/correzioni`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
-    { url: `${b}/fonti`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
-    { url: `${b}/ai-e-automazione`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
-    { url: `${b}/privacy`, lastModified: now, changeFrequency: "monthly", priority: 0.3 },
+    { url: `${b}/confronta-iphone`, changeFrequency: "weekly", priority: 0.85 },
+    { url: `${b}/chi-siamo`, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${b}/contatti`, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${b}/lavora-con-noi`, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${b}/politica-editoriale`, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${b}/correzioni`, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${b}/fonti`, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${b}/ai-e-automazione`, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${b}/privacy`, changeFrequency: "monthly", priority: 0.3 },
     // /cookie-policy e /termini NON vanno qui: sono redirect puri (verso
     // /privacy e /chi-siamo). Dichiarare URL che rispondono 3xx spreca crawl
     // budget ed è la segnalazione "Incorrect pages found in sitemap.xml"

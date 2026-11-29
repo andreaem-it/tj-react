@@ -11,7 +11,7 @@ export type ChangeFrequency = "daily" | "weekly" | "monthly";
 
 export type SitemapEntry = {
   url: string;
-  lastModified: Date;
+  lastModified?: Date;
   changeFrequency: ChangeFrequency;
   priority: number;
 };
@@ -47,11 +47,13 @@ export function renderSitemapXml(entries: SitemapEntry[], fallbackDate: Date): s
       [
         "  <url>",
         `    <loc>${escapeXml(e.url)}</loc>`,
-        `    <lastmod>${toIsoOrFallback(e.lastModified, fallbackDate)}</lastmod>`,
+        e.lastModified
+          ? `    <lastmod>${toIsoOrFallback(e.lastModified, fallbackDate)}</lastmod>`
+          : null,
         `    <changefreq>${e.changeFrequency}</changefreq>`,
         `    <priority>${e.priority}</priority>`,
         "  </url>",
-      ].join("\n"),
+      ].filter((line): line is string => line !== null).join("\n"),
     )
     .join("\n");
 
@@ -64,7 +66,7 @@ ${urls}
 
 export type SitemapIndexEntry = {
   url: string;
-  lastModified: Date;
+  lastModified?: Date;
 };
 
 export function renderSitemapIndexXml(entries: SitemapIndexEntry[], fallbackDate: Date): string {
@@ -73,9 +75,11 @@ export function renderSitemapIndexXml(entries: SitemapIndexEntry[], fallbackDate
       [
         "  <sitemap>",
         `    <loc>${escapeXml(e.url)}</loc>`,
-        `    <lastmod>${toIsoOrFallback(e.lastModified, fallbackDate)}</lastmod>`,
+        e.lastModified
+          ? `    <lastmod>${toIsoOrFallback(e.lastModified, fallbackDate)}</lastmod>`
+          : null,
         "  </sitemap>",
-      ].join("\n"),
+      ].filter((line): line is string => line !== null).join("\n"),
     )
     .join("\n");
 
