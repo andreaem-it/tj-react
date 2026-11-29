@@ -1,4 +1,9 @@
 import { SITE_URL } from "@/lib/constants";
+import {
+  ANDREA_EMILI,
+  TECHJOURNAL_ORGANIZATION_ID,
+  TECHJOURNAL_SOCIAL_PROFILES,
+} from "@/lib/editorialIdentity";
 
 const base = SITE_URL.replace(/\/$/, "");
 /** Immagine ≥112px consigliata da Google per Organization in Search; distinta dalla favicon SVG. */
@@ -14,20 +19,43 @@ export default function SiteStructuredData() {
     "@graph": [
       {
         "@type": "Organization",
-        "@id": `${base}/#organization`,
+        "@id": TECHJOURNAL_ORGANIZATION_ID,
         name: "TechJournal",
         url: base,
+        description:
+          "Progetto editoriale indipendente italiano dedicato a tecnologia, Apple, intelligenza artificiale, applicazioni, gaming e smart home.",
         logo: {
           "@type": "ImageObject",
           url: LOGO_URL,
         },
+        founder: { "@id": ANDREA_EMILI.id },
+        sameAs: TECHJOURNAL_SOCIAL_PROFILES,
+        publishingPrinciples: `${base}/politica-editoriale`,
+        correctionsPolicy: `${base}/correzioni`,
+        ethicsPolicy: `${base}/fonti`,
+        contactPoint: {
+          "@type": "ContactPoint",
+          url: `${base}/contatti`,
+          contactType: "editorial and commercial enquiries",
+          availableLanguage: ["it"],
+        },
+      },
+      {
+        "@type": "Person",
+        "@id": ANDREA_EMILI.id,
+        name: ANDREA_EMILI.name,
+        url: ANDREA_EMILI.url,
+        jobTitle: ANDREA_EMILI.jobTitle,
+        description: ANDREA_EMILI.bio,
+        knowsAbout: ANDREA_EMILI.knowsAbout,
+        worksFor: { "@id": TECHJOURNAL_ORGANIZATION_ID },
       },
       {
         "@type": "WebSite",
         "@id": `${base}/#website`,
         name: "TechJournal",
         url: base,
-        publisher: { "@id": `${base}/#organization` },
+        publisher: { "@id": TECHJOURNAL_ORGANIZATION_ID },
         inLanguage: "it-IT",
         potentialAction: {
           "@type": "SearchAction",
@@ -43,7 +71,7 @@ export default function SiteStructuredData() {
         "@id": `${base}/#editorial-service`,
         name: "TechJournal Editorial Service",
         serviceType: "Technology News Publishing",
-        provider: { "@id": `${base}/#organization` },
+        provider: { "@id": TECHJOURNAL_ORGANIZATION_ID },
         areaServed: "IT",
         availableLanguage: ["it-IT"],
         url: base,

@@ -1,5 +1,6 @@
 import https from "node:https";
 import { unstable_cache } from "next/cache";
+import { ANDREA_EMILI } from "@/lib/editorialIdentity";
 import { fetchWithTimeout } from "@/lib/http/fetchWithTimeout";
 import { API_BASE, buildWpTjRequestHeaders, WP_BASE, logApiUrl } from "@/lib/constants";
 import { resolveCategoryByUrlSlug } from "@/lib/categorySlugs";
@@ -638,11 +639,13 @@ export async function fetchTrendingWeekAndMonth(params: {
 }
 
 function normalizePostAuthor(post: PostWithMeta): PostWithMeta {
-  const name =
-    typeof post.authorName === "string" && post.authorName.trim().length > 0
-      ? post.authorName.trim()
-      : "Redazione";
-  return name === post.authorName ? post : { ...post, authorName: name };
+  const rawName = typeof post.authorName === "string" ? post.authorName.trim() : "";
+  const name = rawName && rawName.toLowerCase() !== "admin" ? rawName : "Andrea Emili";
+  const authorSlug =
+    post.authorSlug || (name === "Andrea Emili" ? "andrea-emili" : undefined);
+  return name === post.authorName && authorSlug === post.authorSlug
+    ? post
+    : { ...post, authorName: name, authorSlug };
 }
 
 /**
@@ -770,6 +773,14 @@ async function fetchAuthorRaw(slug: string): Promise<AuthorProfile | null> {
 export async function fetchAuthorBySlug(slug: string): Promise<AuthorProfile | null> {
   const raw = typeof slug === "string" ? slug.trim() : "";
   if (!raw) return null;
+  if (raw === "andrea-emili") {
+    return {
+      name: ANDREA_EMILI.name,
+      slug: ANDREA_EMILI.slug,
+      bio: ANDREA_EMILI.bio,
+      avatarUrl: null,
+    };
+  }
   try {
     return await unstable_cache(() => fetchAuthorRaw(raw), ["tj-author", raw], {
       revalidate: TJ_FETCH_REVALIDATE,

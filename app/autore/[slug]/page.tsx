@@ -7,6 +7,7 @@ import TjLink from "@/components/TjLink";
 import { fetchAuthorBySlug, fetchPosts } from "@/lib/api";
 import { SITE_URL } from "@/lib/constants";
 import { sanitizeRichHtml } from "@/lib/sanitizeRichHtml";
+import { ANDREA_EMILI, TECHJOURNAL_ORGANIZATION_ID } from "@/lib/editorialIdentity";
 
 /**
  * Pagina autore (§40).
@@ -76,10 +77,16 @@ export default async function AuthorPage({ params }: AuthorPageProps) {
     inLanguage: "it-IT",
     mainEntity: {
       "@type": "Person",
+      ...(author.slug === ANDREA_EMILI.slug && { "@id": ANDREA_EMILI.id }),
       name: author.name,
       ...(author.avatarUrl && { image: author.avatarUrl }),
       ...(author.bio.trim() && { description: author.bio.trim() }),
       url: `${BASE}/autore/${author.slug}`,
+      ...(author.slug === ANDREA_EMILI.slug && {
+        jobTitle: ANDREA_EMILI.jobTitle,
+        knowsAbout: ANDREA_EMILI.knowsAbout,
+        worksFor: { "@id": TECHJOURNAL_ORGANIZATION_ID },
+      }),
     },
   };
 

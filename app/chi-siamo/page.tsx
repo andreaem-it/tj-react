@@ -28,7 +28,10 @@ export default function ChiSiamoPage() {
         <p>
           <strong className="text-foreground">TechJournal</strong> è un progetto editoriale
           indipendente nato dalla passione per la tecnologia, l’ecosistema Apple, il gaming e la
-          smart home. È stato fondato da <strong className="text-foreground">Andrea Emili</strong>{" "}
+          smart home. È stato fondato da{" "}
+          <Link href="/autore/andrea-emili" className="font-semibold text-foreground hover:underline">
+            Andrea Emili
+          </Link>{" "}
           come spazio per condividere notizie, approfondimenti e opinioni in modo diretto e
           trasparente.
         </p>

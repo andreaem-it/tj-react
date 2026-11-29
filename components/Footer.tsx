@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import GoogleCmpPreferencesButton from "@/components/GoogleCmpPreferencesButton";
+import { ANDREA_EMILI } from "@/lib/editorialIdentity";
 
 export default function Footer() {
   return (
@@ -52,11 +53,25 @@ export default function Footer() {
           </nav>
         </div>
         <p className="text-muted text-xs mt-6 pt-6 border-t border-border w-full text-center">
-          <strong>TechJournal</strong> è un blog personale e non è iscritto
-          come testata giornalistica. I contenuti pubblicati hanno scopo informativo e di intrattenimento; le
-          informazioni riportate potrebbero non essere verificate o aggiornate. <br/>Le opinioni espresse sono
-          esclusivamente degli autori. Non si assume alcuna responsabilità per eventuali errori, omissioni o
-          reclami relativi ai contenuti del sito. <br/>Per questioni legali o commerciali contattare il titolare.
+          <strong>TechJournal</strong> è un progetto editoriale indipendente e non costituisce una
+          testata giornalistica registrata ai sensi della legge 8 febbraio 1948, n. 47. La
+          responsabilità editoriale è di{" "}
+          <Link href={ANDREA_EMILI.url} className="font-semibold text-foreground hover:underline">
+            {ANDREA_EMILI.name}
+          </Link>
+          . I contenuti seguono la nostra{" "}
+          <Link href="/politica-editoriale" className="text-foreground hover:underline">
+            politica editoriale
+          </Link>
+          , indicano le{" "}
+          <Link href="/fonti" className="text-foreground hover:underline">
+            fonti
+          </Link>{" "}
+          e prevedono un processo pubblico per{" "}
+          <Link href="/correzioni" className="text-foreground hover:underline">
+            segnalazioni e correzioni
+          </Link>
+          .
         </p>
       </div>
     </footer>

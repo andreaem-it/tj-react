@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/constants";
+import { ANDREA_EMILI, TECHJOURNAL_ORGANIZATION_ID } from "@/lib/editorialIdentity";
 import type { PostReview } from "@/lib/api";
 import { hasRealReviewData } from "@/lib/content/review";
 import { topicHref } from "@/lib/content/topics";
@@ -128,11 +129,13 @@ export default function ArticleStructuredData({
     }),
     author: {
       "@type": "Person",
+      ...(authorSlug === ANDREA_EMILI.slug && { "@id": ANDREA_EMILI.id }),
       name: authorName,
       url: authorSlug ? `${BASE}/autore/${authorSlug}` : `${BASE}/chi-siamo`,
     },
     publisher: {
       "@type": "Organization",
+      "@id": TECHJOURNAL_ORGANIZATION_ID,
       name: "TechJournal",
       url: BASE,
       logo: {
