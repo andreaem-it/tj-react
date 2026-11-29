@@ -24,10 +24,16 @@ const TAG_REPLACEMENTS: Array<{ pattern: RegExp; replacement: string }> = [
   { pattern: /<\s*i[^>]*>/gi, replacement: "_" },
   { pattern: /<\s*\/blockquote\s*>/gi, replacement: "\n" },
   { pattern: /<\s*blockquote[^>]*>/gi, replacement: "> " },
+  { pattern: /<\s*\/(?:article|section|div|header|footer|nav|main)\s*>/gi, replacement: "\n\n" },
+  { pattern: /<\s*(?:article|section|div|header|footer|nav|main)(?:\s[^>]*)?>/gi, replacement: "" },
 ];
 
 function decodeHtmlEntities(input: string): string {
   return input
+    .replace(/&#x([0-9a-f]+);/gi, (_match, hex: string) =>
+      String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#([0-9]+);/g, (_match, decimal: string) =>
+      String.fromCodePoint(Number.parseInt(decimal, 10)))
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')

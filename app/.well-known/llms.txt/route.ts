@@ -1,31 +1,14 @@
-import { NextResponse } from "next/server";
-import { SITE_URL } from "@/lib/constants";
+import { buildLlmsGuide } from "@/lib/llmsGuide";
+
+export const revalidate = 3600;
 
 export async function GET() {
-  const base = SITE_URL.replace(/\/$/, "");
-  const content = [
-    "# TechJournal (techjournal.it) - LLM Access Guide",
-    "",
-    "> TechJournal is an Italian technology publication covering news, guides, product analysis, artificial intelligence, apps, devices, and digital services.",
-    "",
-    `Site: [TechJournal](${base})`,
-    "Type: Italian technology news website",
-    "Primary language: it-IT",
-    "",
-    "## Canonical discovery",
-    `- [Sitemap](${base}/sitemap.xml)`,
-    `- [Robots](${base}/robots.txt)`,
-    `- [Feed](${base}/feed.xml)`,
-    "",
-    "## Machine-readable endpoints",
-    `- [API catalog](${base}/.well-known/api-catalog)`,
-    `- [Agent skills](${base}/.well-known/agent-skills/index.json)`,
-    `- [Agent card](${base}/.well-known/agent.json)`,
-    `- [API status](${base}/api/status)`,
-  ].join("\n");
-
-  return new NextResponse(content, {
+  return new Response(buildLlmsGuide(), {
     status: 200,
-    headers: { "content-type": "text/plain; charset=utf-8" },
+    headers: {
+      "content-type": "text/markdown; charset=utf-8",
+      "cache-control": "public, s-maxage=3600, stale-while-revalidate=86400",
+      "x-content-type-options": "nosniff",
+    },
   });
 }

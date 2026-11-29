@@ -14,8 +14,14 @@ function badRequest(message: string): NextResponse {
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const category = searchParams.get("category")?.trim().toLowerCase();
-  const slug = searchParams.get("slug")?.trim();
+  const category = (
+    searchParams.get("category") ??
+    request.headers.get("x-techjournal-markdown-category")
+  )?.trim().toLowerCase();
+  const slug = (
+    searchParams.get("slug") ??
+    request.headers.get("x-techjournal-markdown-slug")
+  )?.trim();
 
   if (!category || !slug) {
     return badRequest("Missing required query parameters.");
@@ -45,19 +51,19 @@ export async function GET(request: Request) {
   const canonicalUrl = `${SITE_URL.replace(/\/$/, "")}/${postCategory}/${post.slug}`;
   const published = new Date(post.date);
   const hasValidPublishedDate = !Number.isNaN(published.getTime());
-  const markdownParts = [
-    `# ${post.title}`,
-    "",
-    `- URL: ${canonicalUrl}`,
-    `- Categoria: ${post.categoryName}`,
-    hasValidPublishedDate ? `- Pubblicato: ${published.toISOString()}` : "",
+  const metadata = [
+    `- URL canonico: ${canonicalUrl}`,
     `- Autore: ${post.authorName}`,
-    "",
-    post.excerpt?.trim() ? post.excerpt.trim() : "",
-    "",
+    hasValidPublishedDate ? `- Pubblicato: ${published.toISOString()}` : null,
+    `- Categoria: ${post.categoryName}`,
+  ].filter((part): part is string => Boolean(part));
+  const sections = [
+    `# ${post.title}`,
+    metadata.join("\n"),
+    post.excerpt?.trim() ? `> ${post.excerpt.trim()}` : null,
     htmlToMarkdown(post.content),
-  ].filter((part) => part.length > 0);
-  const markdown = markdownParts.join("\n");
+  ].filter((part): part is string => Boolean(part));
+  const markdown = `${sections.join("\n\n")}\n`;
 
   const headers = new Headers({
     "content-type": "text/markdown; charset=utf-8",

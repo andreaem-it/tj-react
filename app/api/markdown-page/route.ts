@@ -40,7 +40,8 @@ function isInternalPath(path: string): boolean {
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const path = url.searchParams.get("path");
+  const path = url.searchParams.get("path") ??
+    request.headers.get("x-techjournal-markdown-path");
 
   if (!path || !path.startsWith("/") || path.startsWith("//") || isInternalPath(path)) {
     return NextResponse.json({ error: "Missing or invalid path parameter." }, { status: 400 });
