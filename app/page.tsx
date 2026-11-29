@@ -283,7 +283,13 @@ export default async function HomePage() {
 
   const heroSection = sectionById("hero");
   const heroCount = heroSection?.limit ?? 4;
-  const heroIds = new Set(rankedPosts.slice(0, heroCount).map((post) => post.id));
+  // La hero deve mostrare gli articoli più recenti, nell'ordine di pubblicazione.
+  // Il ranking editoriale resta utile nelle sezioni successive, ma un boost o
+  // la classificazione di un formato non deve far sparire una notizia appena uscita.
+  const heroPosts = [...initialPosts]
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, heroCount);
+  const heroIds = new Set(heroPosts.map((post) => post.id));
 
   const spotlightSection = sectionById("spotlight");
   const spotlightSlug = spotlightSection ? hottestTopicSlug(heatItems, now) : null;
@@ -355,9 +361,10 @@ export default async function HomePage() {
    * riprende dalla pagina giusta.
    */
   const spotlightIds = new Set(spotlightPosts.map((post) => post.id));
-  const displayedPosts = rankedPosts.filter(
-    (post, index) => index < heroCount || !spotlightIds.has(post.id),
-  );
+  const displayedPosts = [
+    ...heroPosts,
+    ...rankedPosts.filter((post) => !heroIds.has(post.id) && !spotlightIds.has(post.id)),
+  ];
 
   /** Tutto ciò che è già a schermo: le sezioni successive non lo ripetono. */
   const shownIds = new Set<number>([
