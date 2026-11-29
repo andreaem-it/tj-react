@@ -53,15 +53,17 @@ export function normalizeArticleAuthor<T extends {
   const name = rawName && rawName.toLowerCase() !== "admin" ? rawName : ANDREA_EMILI.name;
   const authorSlug = name === ANDREA_EMILI.name ? ANDREA_EMILI.slug : post.authorSlug;
   const changed = name !== post.authorName || authorSlug !== post.authorSlug;
-  if (!changed) return post;
+  const modified = name === ANDREA_EMILI.name
+    ? articleMetadataModifiedAt(post.modified, post.date)
+    : post.modified;
+  const modificationChanged = modified !== post.modified;
+  if (!changed && !modificationChanged) return post;
 
   return {
     ...post,
     authorName: name,
     authorSlug,
-    ...(name === ANDREA_EMILI.name && {
-      modified: articleMetadataModifiedAt(post.modified, post.date),
-    }),
+    ...(modified && { modified }),
   };
 }
 

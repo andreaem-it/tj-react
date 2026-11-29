@@ -46,3 +46,15 @@ test("editorial author attribution and original date stay unchanged", () => {
 
   assert.equal(normalizeArticleAuthor(article), article);
 });
+
+test("already corrected author still gets an updated date when source modified equals publication", () => {
+  const article = normalizeArticleAuthor({
+    title: "Notizia tech",
+    authorName: "Andrea Emili",
+    authorSlug: "andrea-emili",
+    date: "2026-11-13T15:45:00.000Z",
+    modified: "2026-11-13T15:45:00.000Z",
+  });
+
+  assert.equal(article.modified, "2026-11-29T15:18:13.000Z");
+});
