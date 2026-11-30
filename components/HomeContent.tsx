@@ -102,9 +102,18 @@ export default function HomeContent({
       {breakingSlot}
       {/* Sezione in testa: tutta la larghezza, 4 articoli (1 grande + 3 a destra). La sidebar inizia sotto. */}
       <HeroSection posts={heroPosts} />
-      {beforeGridSlot && <div className="mb-8">{beforeGridSlot}</div>}
       <div className="flex flex-col lg:flex-row gap-8">
         <div className="flex-1 min-w-0">
+          {/* Il banner segue sempre la hero, prima dello speciale e della griglia articoli. */}
+          <InlineBannerPlaceholder
+            width="100%"
+            height={90}
+            className="mb-6"
+            adSlot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_TOP}
+            adFormat="horizontal"
+            fullWidthResponsive={false}
+          />
+          {beforeGridSlot && <div className="mb-8">{beforeGridSlot}</div>}
           <HomeLoadMoreGrid
             initialPosts={initialGridPosts}
             /* Post già consumati dall'API, hero compresi: la griglia ne riceve
