@@ -101,21 +101,39 @@ export default function AdSenseUnit({
 
   useEffect(() => {
     if (!useRealAd || !isVisible || !adSlot || !insRef.current) return;
+    let queuedBeforeScriptReady = false;
     const requestScriptLoad = () => {
       if (typeof window === "undefined" || requestedScriptRef.current) return;
       requestedScriptRef.current = true;
       window.dispatchEvent(new Event(ADSENSE_NEED_EVENT));
     };
+    const isCurrentSlotProcessed = (): boolean => {
+      const adElement = insRef.current;
+      if (!adElement) return false;
+      const status = adElement.getAttribute("data-adsbygoogle-status");
+      if (status) {
+        pushedRef.current = true;
+        return true;
+      }
+      return false;
+    };
     const push = (): boolean => {
-      if (typeof window === "undefined" || pushedRef.current) return false;
-      const w = window as Window & { adsbygoogle?: unknown[] };
+      if (typeof window === "undefined" || isCurrentSlotProcessed()) return false;
+      const w = window as Window & { adsbygoogle?: unknown[] & { loaded?: boolean } };
       if (!w.adsbygoogle) {
         requestScriptLoad();
         return false;
       }
+
+      // Prima che lo script Google sia pronto `adsbygoogle` è una semplice
+      // coda. Inseriamo una sola richiesta in quella fase; appena `loaded`
+      // diventa true possiamo riprovare finché *questo* <ins> viene marcato
+      // come elaborato. Una push riuscita può infatti essere consumata da un
+      // altro slot montato nello stesso momento.
+      if (!w.adsbygoogle.loaded && queuedBeforeScriptReady) return false;
       try {
         w.adsbygoogle.push({});
-        pushedRef.current = true;
+        if (!w.adsbygoogle.loaded) queuedBeforeScriptReady = true;
         return true;
       } catch {
         return false;
@@ -123,16 +141,16 @@ export default function AdSenseUnit({
     };
     // Richiede subito il caricamento dello script non appena lo slot entra in gioco.
     requestScriptLoad();
-    if (push()) return;
+    push();
     let attempts = 0;
     const maxAttempts = 75;
     const interval = setInterval(() => {
-      if (pushedRef.current || attempts >= maxAttempts) {
+      if (isCurrentSlotProcessed() || attempts >= maxAttempts) {
         clearInterval(interval);
         return;
       }
       attempts += 1;
-      if (push()) clearInterval(interval);
+      push();
     }, 300);
     return () => clearInterval(interval);
   }, [adSlot, useRealAd, isVisible]);
