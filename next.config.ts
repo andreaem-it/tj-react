@@ -13,6 +13,85 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@mep-agency/next-iubenda"],
   async redirects() {
     return [
+      // Vecchi archivi WordPress. La paginazione viene servita dalla route
+      // dedicata; gli archivi mensili, non più disponibili nel backend attuale,
+      // confluiscono nell'archivio generale invece di restituire un 404.
+      ...[
+        ["2022", "09"],
+        ["2023", "12"],
+        ["2024", "05"],
+        ["2024", "10"],
+      ].map(([year, month]) => ({
+        source: `/${year}/${month}`,
+        destination: "/",
+        permanent: true,
+      })),
+      {
+        source: "/author/andreaem",
+        destination: "/autore/andrea-emili",
+        permanent: true,
+      },
+      {
+        source: "/compatibility/device/iphone-18-air",
+        destination: "/compatibility",
+        permanent: true,
+      },
+      {
+        source: "/tecnologia/wi-fi/:slug",
+        destination: "/wi-fi/:slug",
+        permanent: true,
+      },
+      {
+        source: "/apple/vision-pro",
+        destination: "/vision-pro",
+        permanent: true,
+      },
+      {
+        source: "/apple/smart-home",
+        destination: "/smart-home",
+        permanent: true,
+      },
+      {
+        source: "/apps/boe",
+        destination: "/apps",
+        permanent: true,
+      },
+      ...[18, 20].map((page) => ({
+        source: `/ia/${page}`,
+        destination: "/ia",
+        permanent: true,
+      })),
+      {
+        source: "/tech/20",
+        destination: "/tech",
+        permanent: true,
+      },
+      ...[
+        ["lancio", "/apple"],
+        ["the-elec", "/tech"],
+        ["m5-max", "/mac"],
+        ["apple", "/apple"],
+        ["apple-watch", "/watch"],
+        ["fitness", "/watch"],
+        ["accessori", "/iphone"],
+        ["startup", "/tech"],
+        ["bluetooth-6", "/tech"],
+        ["boe", "/apps"],
+        ["spacex", "/tech"],
+        ["neural-engine", "/apple"],
+        ["apple-store", "/apple"],
+        ["teaser", "/apple"],
+        ["adobe", "/apps"],
+        ["birdychat", "/apps"],
+        ["canva", "/apps"],
+        ["a19-pro", "/iphone"],
+        ["archiviazione", "/mac"],
+        ["unione-europea", "/tech"],
+      ].map(([tag, destination]) => ({
+        source: `/tag/${tag}`,
+        destination,
+        permanent: true,
+      })),
       // Slug usati dal primo catalogo Compatibility e gia' scoperti da Google.
       // Il database corrente usa il numero di generazione senza suffisso `-gen`.
       ...[1, 2, 3].map((generation) => ({
