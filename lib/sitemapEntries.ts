@@ -211,6 +211,7 @@ export async function buildPageEntries(): Promise<SitemapEntry[]> {
   entries.push({ url: `${b}/docs`, changeFrequency: "monthly", priority: 0.35 });
 
   entries.push(
+    { url: `${b}/archivio`, changeFrequency: "daily", priority: 0.7 },
     { url: `${b}/confronta-iphone`, changeFrequency: "weekly", priority: 0.85 },
     { url: `${b}/chi-siamo`, changeFrequency: "monthly", priority: 0.4 },
     { url: `${b}/contatti`, changeFrequency: "monthly", priority: 0.4 },

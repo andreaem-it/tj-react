@@ -1,3 +1,4 @@
+import ComparisonGuides from "@/components/ComparisonGuides";
 import { redirect, notFound } from "next/navigation";
 import {
   fetchPostBySlug,
@@ -238,6 +239,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
   return (
     <HomeContent
+      beforeGridSlot={["iphone", "mac", "smart-home", "guide"].includes(slug) ? <ComparisonGuides path={`/${slug}`} /> : undefined}
       initialPosts={initialPosts}
       initialTotalPages={totalPages}
       initialPagesConsumed={pagesConsumed}

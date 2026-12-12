@@ -1,3 +1,5 @@
+import ComparisonGuides from "@/components/ComparisonGuides";
+import { guides } from "@/lib/comparisonGuides";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import TjLink from "@/components/TjLink";
@@ -103,12 +105,13 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
 
   const path = `/${getCategoryUrlSlugFromWpSlug(post.categorySlug)}/${post.slug}`;
   const canonical = `${SITE_URL.replace(/\/$/, "")}${path}`;
-  const description = seoDescription(post.excerpt, post.title);
+  const guide = guides.find(item => item.path === path);
+  const description = guide?.description ?? seoDescription(post.excerpt, post.title);
   const image = post.imageUrl || `${SITE_URL}/og-default.png`;
   const modifiedIso = postModifiedIso(post);
 
   return {
-    title: { absolute: brandedSeoTitle(post.title) },
+    title: { absolute: brandedSeoTitle(guide?.title ?? post.title) },
     description,
     alternates: { canonical },
     openGraph: {
@@ -391,6 +394,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                 <ArticleTopics topics={enrichment.topics} skipHref={categoryHref} />
               </div>
             )}
+            <ComparisonGuides path={articleHref} title={post.title} exclude={articleRelated.related.map(item => item.slug)} />
             <SourceList sources={enrichment.sources} />
             <Faq entries={enrichment.faq} />
             {articleRelated.story && <StoryTimelineSection story={articleRelated.story} />}

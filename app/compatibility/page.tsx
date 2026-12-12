@@ -199,10 +199,10 @@ export default async function CompatibilityIndexPage({
           <ul className="flex flex-wrap gap-2">
             {[...operatingSystems]
               .sort((a, b) => (b.releaseYear ?? 0) - (a.releaseYear ?? 0))
-              .slice(0, 32)
               .map((os) => (
               <li key={os.id}>
                 <Link
+                  prefetch={false}
                   href={`/compatibility/os/${encodeURIComponent(os.slug)}`}
                   className="inline-flex min-h-11 items-center rounded border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-overlay)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
@@ -210,9 +210,6 @@ export default async function CompatibilityIndexPage({
                 </Link>
               </li>
               ))}
-            {operatingSystems.length > 32 && (
-              <li className="text-xs text-[var(--muted)] self-center">…</li>
-            )}
           </ul>
         )}
       </div>

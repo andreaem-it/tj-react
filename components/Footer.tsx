@@ -22,6 +22,9 @@ export default function Footer() {
             <Link href="/contatti" className="inline-flex min-h-11 items-center text-muted hover:text-accent transition-colors text-sm" prefetch={false}>
               Contatti
             </Link>
+            <Link href="/archivio" className="inline-flex min-h-11 items-center text-muted hover:text-accent transition-colors text-sm" prefetch={false}>
+              Archivio
+            </Link>
             <Link href="/topic" className="inline-flex min-h-11 items-center text-muted hover:text-accent transition-colors text-sm" prefetch={false}>
               Argomenti
             </Link>
