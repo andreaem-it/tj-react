@@ -54,12 +54,12 @@ export default async function ArchivePage({ params }: ArchivePageProps) {
 
       <nav aria-label="Paginazione archivio" className="mt-10 flex flex-wrap items-center justify-between gap-4">
         <Link className="rounded border border-border px-4 py-2 hover:border-accent" href={archiveHref(page - 1)}>
-          Articoli più recenti
+          Pagina precedente
         </Link>
         <span className="text-sm text-muted">Pagina {page} di {totalPages}</span>
         {page < totalPages ? (
           <Link className="rounded border border-border px-4 py-2 hover:border-accent" href={archiveHref(page + 1)}>
-            Articoli meno recenti
+            Pagina successiva
           </Link>
         ) : <span />}
       </nav>

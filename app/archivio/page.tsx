@@ -6,7 +6,7 @@ import { SITE_URL } from "@/lib/constants";
 export const revalidate = 3600;
 export const metadata = {
   title: "Archivio degli articoli",
-  description: "Sfoglia le notizie, le guide e le recensioni di TechJournal in ordine di pubblicazione, dalle più recenti alle prime uscite.",
+  description: "Sfoglia le notizie, le guide e le recensioni di TechJournal e consulta le date di pubblicazione originali.",
   alternates: { canonical: `${SITE_URL.replace(/\/$/, "")}/archivio` },
 };
 
@@ -16,7 +16,7 @@ export default async function ArchiveIndex() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
       <h1 className="text-3xl font-bold">Archivio degli articoli</h1>
-      <p className="my-4 text-muted">Dai più recenti ai meno recenti, {archiveSize} articoli per pagina.</p>
+      <p className="my-4 text-muted">Scegli una pagina per consultare {archiveSize} articoli alla volta. Le date indicano la pubblicazione originale.</p>
       <nav aria-label="Indice delle pagine" className="grid gap-3 sm:grid-cols-2">
         {archiveGroups(totalPages).map(group => (
           <details key={group[0]} open={group[0] === 1} className="self-start rounded-xl border border-border p-3">
@@ -29,7 +29,7 @@ export default async function ArchiveIndex() {
           </details>
         ))}
       </nav>
-      <h2 className="mt-10 text-xl font-bold">Ultime pubblicazioni</h2>
+      <h2 className="mt-10 text-xl font-bold">Articoli della prima pagina</h2>
       <ol className="my-5 divide-y divide-border">
         {posts.map(post => (
           <li key={post.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:gap-5">
@@ -38,7 +38,7 @@ export default async function ArchiveIndex() {
           </li>
         ))}
       </ol>
-      {totalPages > 1 && <TjLink className="underline" href={archiveHref(2)}>Articoli meno recenti</TjLink>}
+      {totalPages > 1 && <TjLink className="underline" href={archiveHref(2)}>Pagina successiva</TjLink>}
     </main>
   );
 }
