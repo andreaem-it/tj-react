@@ -308,12 +308,14 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
               )}
               <ShareButtons title={post.title} url={shareUrl} variant="light" />
               <SaveArticleButton id={post.id} path={articleHref} title={post.title} />
-              <TjLink
-                href={`${articleHref}/reader`}
-                className="inline-flex min-h-10 items-center rounded-md border border-border px-3 text-sm font-medium text-muted transition-colors hover:border-accent hover:text-accent"
-              >
-                Reader
-              </TjLink>
+              <form action={`${articleHref}/reader`} method="get">
+                <button
+                  type="submit"
+                  className="inline-flex min-h-10 items-center rounded-md border border-border px-3 text-sm font-medium text-muted transition-colors hover:border-accent hover:text-accent"
+                >
+                  Reader
+                </button>
+              </form>
             </div>
 
             <Changelog updatedIso={updatedIso} entries={post.changelog} />
