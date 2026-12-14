@@ -1,10 +1,10 @@
 "use client";
 
 import ArticleCard from "./ArticleCard";
-import type { PostListItem } from "@/lib/api";
+import type { ArticleCardData } from "@/lib/articleCardData";
 
 interface PostsGridProps {
-  posts: PostListItem[];
+  posts: ArticleCardData[];
   hasMore: boolean;
   onLoadMore: () => void;
   isLoading?: boolean;
@@ -49,8 +49,8 @@ export default function PostsGrid({ posts, hasMore, onLoadMore, isLoading, loadE
             : ""}
       </p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
-        {posts.map((post, index) => (
-          <ArticleCard key={post.id} post={post} priority={index === 0} />
+        {posts.map((post) => (
+          <ArticleCard key={post.id} post={post} sizes="(min-width: 1280px) 432px, (min-width: 1024px) calc(50vw - 208px), (min-width: 768px) calc(50vw - 32px), 100vw" />
         ))}
         {posts.length % 2 !== 0 && <div className="hidden md:block" aria-hidden />}
       </div>

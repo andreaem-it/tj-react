@@ -1,3 +1,4 @@
+import { htmlToText } from "./content/text";
 /**
  * Sotto questa soglia un archivio di categoria non viene indicizzato né messo
  * in sitemap: è una pagina di puro elenco, troppo scarna per posizionarsi, che
@@ -54,9 +55,8 @@ function truncateAtWord(value: string, maxLength: number, withEllipsis: boolean)
   if (normalized.length <= maxLength) return normalized;
 
   const budget = withEllipsis ? Math.max(0, maxLength - 1) : maxLength;
-  const truncated = normalized.slice(0, budget).trimEnd();
-  const lastSpace = truncated.lastIndexOf(" ");
-  const cut = lastSpace >= Math.floor(maxLength * 0.6) ? truncated.slice(0, lastSpace) : truncated;
+  const lastSpace = normalized.slice(0, budget + 1).lastIndexOf(" ");
+  const cut = lastSpace > 0 ? normalized.slice(0, lastSpace) : normalized.split(" ")[0];
   if (withEllipsis) return `${cut}...`;
   // Senza i puntini, un taglio netto lascia in vista l'ultima parola: se è una
   // congiunzione o una preposizione il titolo resta sospeso ("...Center e").
@@ -90,6 +90,6 @@ export function brandedSeoTitle(title: string): string {
 }
 
 export function seoDescription(description: string, fallback: string): string {
-  const value = (description || fallback).replace(/\s+/g, " ").trim();
+  const value = htmlToText(description || fallback);
   return truncateAtWord(value, 160, true);
 }

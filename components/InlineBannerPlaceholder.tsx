@@ -1,5 +1,3 @@
-"use client";
-
 import AdSenseUnit from "./AdSenseUnit";
 
 interface InlineBannerPlaceholderProps {

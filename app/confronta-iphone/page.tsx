@@ -15,6 +15,16 @@ import {
 } from "@/lib/iphoneUpgrade";
 import { withOfficialComparatorDevices } from "@/lib/iphoneUpgradeCatalog";
 import { findAmazonIphoneOffer } from "@/lib/iphonePriceRadar";
+import {
+  assessIphoneCable,
+  assessIphoneCover,
+  type AccessoryAssessment,
+} from "@/lib/iphoneAccessoryCompatibility";
+import {
+  normalizeUsageFocus,
+  recommendIphoneForUse,
+  type IphoneUsageFocus,
+} from "@/lib/iphoneUsageRecommendation";
 import { loadProductList } from "@/lib/priceRadar/productServer";
 import { formatEuro } from "@/lib/priceRadar/rating";
 import type { PriceRadarProductListItem } from "@/lib/priceRadar/types";
@@ -38,12 +48,13 @@ export const metadata: Metadata = {
 };
 
 interface PageProps {
-  searchParams: Promise<{ da?: string; a?: string }>;
+  searchParams: Promise<{ da?: string; a?: string; uso?: string }>;
   redirectToCleanUrl?: boolean;
 }
 
-function buildComparisonPath(fromSlug: string, toSlug: string) {
-  return `/confronta-iphone/${encodeURIComponent(fromSlug)}/${encodeURIComponent(toSlug)}/`;
+function buildComparisonPath(fromSlug: string, toSlug: string, focus: IphoneUsageFocus) {
+  const path = `/confronta-iphone/${encodeURIComponent(fromSlug)}/${encodeURIComponent(toSlug)}/`;
+  return focus === "general" ? path : `${path}?uso=${encodeURIComponent(focus)}`;
 }
 
 const VERDICT_STYLE: Record<UpgradeVerdict, string> = {
@@ -261,33 +272,168 @@ function TechnicalComparison({ from, to }: { from: Device; to: Device }) {
   );
 }
 
-function AmazonPriceOffer({ product }: { product: PriceRadarProductListItem }) {
+function AccessoryCompatibilityCard({
+  label,
+  assessment,
+}: {
+  label: string;
+  assessment: AccessoryAssessment;
+}) {
+  const tone = {
+    compatible: "border-emerald-500/30 bg-emerald-500/5",
+    partial: "border-amber-500/30 bg-amber-500/5",
+    incompatible: "border-rose-500/30 bg-rose-500/5",
+    unknown: "border-amber-500/30 bg-amber-500/5",
+  }[assessment.verdict];
+
   return (
-    <aside className="rounded-xl border border-accent/35 bg-accent/10 p-5 sm:flex sm:items-center sm:justify-between sm:gap-6">
-      <div>
-        <p className="text-sm font-semibold text-foreground">Disponibile su Amazon</p>
-        <p className="mt-1 text-2xl font-bold text-foreground">
-          {formatEuro(product.current_price!, product.currency || "EUR")}
-        </p>
-        <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted">{product.title}</p>
+    <article className={`rounded-xl border p-4 sm:p-5 ${tone}`}>
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
+      <h3 className="mt-2 text-base font-semibold text-foreground">{assessment.title}</h3>
+      <p className="mt-2 text-sm leading-6 text-muted">{assessment.explanation}</p>
+    </article>
+  );
+}
+
+function AccessoryCompatibility({ from, to }: { from: Device; to: Device }) {
+  return (
+    <section aria-labelledby="iphone-accessory-compatibility">
+      <h2 id="iphone-accessory-compatibility" className="text-xl font-semibold text-foreground">
+        Accessori: cover e cavo
+      </h2>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
+        Se stai passando da {from.name} a {to.name}, ecco cosa puoi riutilizzare. Per le cover il verdetto considera forma e compatibilità documentata; per i cavi confronta la porta dell’iPhone.
+      </p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <AccessoryCompatibilityCard label="Cover" assessment={assessIphoneCover(from, to)} />
+        <AccessoryCompatibilityCard label="Cavo di ricarica" assessment={assessIphoneCable(from, to)} />
       </div>
-      <div className="mt-4 flex shrink-0 flex-wrap gap-3 sm:mt-0">
-        <TjLink
-          href={`/price-radar/${product.asin}`}
-          className="inline-flex min-h-11 items-center rounded-lg border border-border bg-content-bg px-4 py-2 text-sm font-semibold text-foreground hover:border-accent"
-        >
-          Vedi storico
-        </TjLink>
-        <a
-          href={product.url}
-          target="_blank"
-          rel="nofollow sponsored noopener noreferrer"
-          className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-gray-950 hover:brightness-95"
-        >
-          Vedi su Amazon ↗
-        </a>
+    </section>
+  );
+}
+
+const USAGE_LABELS: Record<IphoneUsageFocus, string> = {
+  general: "Uso quotidiano",
+  photo: "Foto e video",
+  battery: "Autonomia",
+  work: "Lavoro e produttività",
+  gaming: "Giochi",
+};
+
+function UsageRecommendation({
+  from,
+  to,
+  focus,
+}: {
+  from: Device;
+  to: Device;
+  focus: IphoneUsageFocus;
+}) {
+  const recommendation = recommendIphoneForUse(from, to, focus);
+  return (
+    <section aria-labelledby="iphone-usage-recommendation" className="rounded-xl border border-border bg-content-bg p-5">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted">Scelta in base all’uso · {USAGE_LABELS[focus]}</p>
+      <h2 id="iphone-usage-recommendation" className="mt-2 text-lg font-semibold text-foreground">{recommendation.title}</h2>
+      <p className="mt-2 text-sm leading-6 text-muted">{recommendation.description}</p>
+    </section>
+  );
+}
+
+function SupportHorizon({ from, to }: { from: Device; to: Device }) {
+  const currentYear = new Date().getFullYear();
+  const devices = [from, to];
+  return (
+    <section aria-labelledby="iphone-support-horizon" className="rounded-xl border border-border bg-content-bg p-5">
+      <h2 id="iphone-support-horizon" className="text-lg font-semibold text-foreground">Durata del supporto software</h2>
+      <p className="mt-1 text-sm leading-6 text-muted">Orizzonte riportato nel catalogo TechJournal; per i modelli ancora supportati può essere una stima, non una scadenza annunciata da Apple.</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {devices.map((device) => {
+          const endYear = device.endOfSupportYear;
+          const horizon = endYear == null
+            ? "Dato non disponibile"
+            : endYear < currentYear
+              ? `Anno indicato già trascorso (${endYear})`
+              : endYear === currentYear
+                ? `Fine supporto indicata nel ${endYear}`
+                : `Fino al ${endYear} · circa ${endYear - currentYear} ${endYear - currentYear === 1 ? "anno" : "anni"}`;
+          return (
+            <div key={device.id} className="rounded-lg border border-border p-4">
+              <p className="text-sm font-medium text-muted">{device.name}</p>
+              <p className="mt-1 font-semibold text-foreground">{horizon}</p>
+            </div>
+          );
+        })}
       </div>
-    </aside>
+    </section>
+  );
+}
+
+function productStorage(title: string | null): string | null {
+  const match = title?.match(/\b(64|128|256|512|1024|2048|1|2)\s?(GB|TB)\b/i);
+  if (!match) return null;
+  const amount = Number(match[1]);
+  const unit = match[2].toUpperCase();
+  return `${unit === "TB" ? amount * 1024 : amount} GB`;
+}
+
+function IphonePriceComparison({
+  from,
+  to,
+  fromOffer,
+  toOffer,
+}: {
+  from: Device;
+  to: Device;
+  fromOffer: PriceRadarProductListItem | null;
+  toOffer: PriceRadarProductListItem | null;
+}) {
+  if (!fromOffer && !toOffer) return null;
+  const sameCurrency = fromOffer && toOffer && fromOffer.currency === toOffer.currency;
+  const fromStorage = productStorage(fromOffer?.title ?? null);
+  const toStorage = productStorage(toOffer?.title ?? null);
+  const comparableCapacity = Boolean(sameCurrency && fromStorage && fromStorage === toStorage);
+  const difference = fromOffer && toOffer && comparableCapacity
+    ? toOffer.current_price! - fromOffer.current_price!
+    : null;
+
+  return (
+    <section aria-labelledby="iphone-price-comparison" className="rounded-xl border border-accent/35 bg-accent/10 p-5">
+      <div className="sm:flex sm:items-start sm:justify-between sm:gap-6">
+        <div>
+          <h2 id="iphone-price-comparison" className="text-lg font-semibold text-foreground">Prezzi monitorati</h2>
+          <p className="mt-1 text-sm leading-6 text-muted">Offerte Amazon disponibili per i due modelli. Il confronto della differenza è mostrato solo quando taglio di memoria e valuta coincidono.</p>
+        </div>
+        {difference != null && (
+          <p className="mt-3 shrink-0 text-sm font-semibold text-foreground sm:mt-0">
+            Differenza a parità di capacità ({fromStorage}): {difference > 0 ? "+" : "−"}{formatEuro(Math.abs(difference), fromOffer!.currency)}
+          </p>
+        )}
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {[{ device: from, product: fromOffer }, { device: to, product: toOffer }].map(({ device, product }) => (
+          <article key={device.id} className="rounded-lg border border-border bg-content-bg p-4">
+            <h3 className="font-semibold text-foreground">{device.name}</h3>
+            {product ? (
+              <>
+                <p className="mt-2 text-xs text-muted">Prezzo minimo monitorato</p>
+                <p className="text-2xl font-bold text-foreground">{formatEuro(product.current_price!, product.currency || "EUR")}</p>
+                {productStorage(product.title) && <p className="mt-1 text-xs text-muted">Capacità: {productStorage(product.title)}</p>}
+                <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted">{product.title}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <TjLink href={`/price-radar/${product.asin}`} className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 py-2 text-sm font-semibold text-foreground hover:border-accent">Storico prezzi</TjLink>
+                  <a href={product.url} target="_blank" rel="nofollow sponsored noopener noreferrer" className="inline-flex min-h-10 items-center rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-gray-950 hover:brightness-95">Vedi su Amazon</a>
+                </div>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-muted">Nessuna offerta monitorata disponibile.</p>
+            )}
+          </article>
+        ))}
+      </div>
+      {fromOffer && toOffer && difference == null && (
+        <p className="mt-3 text-xs leading-5 text-muted">I prezzi sono visibili, ma i titoli non confermano lo stesso taglio di memoria o la stessa valuta: non calcolo una differenza potenzialmente fuorviante.</p>
+      )}
+    </section>
   );
 }
 
@@ -295,12 +441,16 @@ function Result({
   from,
   to,
   assessment,
-  amazonOffer,
+  fromOffer,
+  toOffer,
+  usageFocus,
 }: {
   from: Device;
   to: Device;
   assessment: IphoneUpgradeAssessment;
-  amazonOffer: PriceRadarProductListItem | null;
+  fromOffer: PriceRadarProductListItem | null;
+  toOffer: PriceRadarProductListItem | null;
+  usageFocus: IphoneUsageFocus;
 }) {
   return (
     <div className="mt-10 space-y-8" aria-live="polite">
@@ -322,11 +472,14 @@ function Result({
         <p className="mt-3 max-w-2xl text-base leading-7 text-foreground/85">{assessment.summary}</p>
       </section>
 
-      {amazonOffer && <AmazonPriceOffer product={amazonOffer} />}
+      <IphonePriceComparison from={from} to={to} fromOffer={fromOffer} toOffer={toOffer} />
+      <UsageRecommendation from={from} to={to} focus={usageFocus} />
+      <SupportHorizon from={from} to={to} />
 
       <ReasonList title={`Cosa guadagni passando a ${to.name}`} reasons={assessment.benefits} />
       <ReasonList title="Limiti e compromessi da considerare" reasons={assessment.cautions} caution />
       <TechnicalComparison from={from} to={to} />
+      <AccessoryCompatibility from={from} to={to} />
 
       <p className="border-t border-border pt-5 text-xs leading-5 text-muted">
         Il verdetto è prodotto da regole editoriali applicate alle specifiche presenti nel catalogo TechJournal. Il prezzo mostrato non modifica il giudizio tecnico; stato della batteria e valore di permuta del dispositivo attuale non sono inclusi.
@@ -339,14 +492,15 @@ export default async function IphoneUpgradePage({ searchParams, redirectToCleanU
   const params = await searchParams;
   const fromSlug = (params.da ?? "").trim();
   const toSlug = (params.a ?? "").trim();
+  const usageFocus = normalizeUsageFocus(params.uso);
 
   if (redirectToCleanUrl && fromSlug && toSlug) {
-    permanentRedirect(buildComparisonPath(fromSlug, toSlug));
+    permanentRedirect(buildComparisonPath(fromSlug, toSlug, usageFocus));
   }
 
   const [catalogDevices, priceRadarProducts] = await Promise.all([
     fetchCompatibilityDevices("iphone").catch(() => []),
-    toSlug ? loadProductList().catch(() => []) : Promise.resolve([]),
+    fromSlug || toSlug ? loadProductList().catch(() => []) : Promise.resolve([]),
   ]);
   const devices = withOfficialComparatorDevices(catalogDevices);
   const orderedDevices = [...devices].sort((a, b) => (b.releaseYear ?? 0) - (a.releaseYear ?? 0) || b.id - a.id);
@@ -354,7 +508,8 @@ export default async function IphoneUpgradePage({ searchParams, redirectToCleanU
   const to = orderedDevices.find((device) => device.slug === toSlug) ?? null;
   const sameDevice = Boolean(from && to && from.id === to.id);
   const assessment = from && to && !sameDevice ? assessIphoneUpgrade(from, to) : null;
-  const amazonOffer = to ? findAmazonIphoneOffer(to, priceRadarProducts) : null;
+  const fromOffer = from ? findAmazonIphoneOffer(from, priceRadarProducts) : null;
+  const toOffer = to ? findAmazonIphoneOffer(to, priceRadarProducts) : null;
 
   return (
     <main className="w-full min-w-0 max-w-5xl px-2 py-8 sm:px-0 sm:py-10">
@@ -363,7 +518,7 @@ export default async function IphoneUpgradePage({ searchParams, redirectToCleanU
       <div className="max-w-3xl">
         <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Conviene cambiare iPhone?</h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-muted">
-          Indica il modello che usi e quello che stai valutando. Ti diremo quanto è significativo il salto e quali differenze noterai davvero.
+          Indica il modello che usi e quello che stai valutando. Scopri quanto è significativo il salto, quali differenze noterai e se puoi riutilizzare cover e cavo.
         </p>
       </div>
 
@@ -380,6 +535,20 @@ export default async function IphoneUpgradePage({ searchParams, redirectToCleanU
             Valuta il cambio
           </button>
         </div>
+        <label className="mt-4 block max-w-sm">
+          <span className="mb-2 block text-sm font-semibold text-foreground">Qual è la tua priorità?</span>
+          <select
+            name="uso"
+            defaultValue={usageFocus}
+            className="min-h-12 w-full rounded-xl border border-border bg-content-bg px-4 py-3 text-base text-foreground shadow-sm transition hover:border-accent focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent"
+          >
+            <option value="general">Uso quotidiano</option>
+            <option value="photo">Foto e video</option>
+            <option value="battery">Autonomia</option>
+            <option value="work">Lavoro e produttività</option>
+            <option value="gaming">Giochi</option>
+          </select>
+        </label>
         {devices.length === 0 && (
           <p className="mt-4 text-sm text-muted">Il catalogo degli iPhone non è disponibile in questo momento. Riprova fra poco.</p>
         )}
@@ -396,7 +565,14 @@ export default async function IphoneUpgradePage({ searchParams, redirectToCleanU
         </p>
       )}
       {from && to && assessment && (
-        <Result from={from} to={to} assessment={assessment} amazonOffer={amazonOffer} />
+        <Result
+          from={from}
+          to={to}
+          assessment={assessment}
+          fromOffer={fromOffer}
+          toOffer={toOffer}
+          usageFocus={usageFocus}
+        />
       )}
 
       {!fromSlug && !toSlug && devices.length > 0 && (

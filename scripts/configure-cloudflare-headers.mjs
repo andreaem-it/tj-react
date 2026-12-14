@@ -1,11 +1,6 @@
-import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
+import { previewHeaders, productionHeaders } from "./cloudflare-asset-headers.mjs";
 
-const output = ".open-next/assets/_headers";
-
-if (process.env.CLOUDFLARE_PREVIEW === "1") {
-  writeFileSync(output, "/*\n  X-Robots-Tag: noindex, nofollow\n", "utf8");
-  console.log("Cloudflare preview headers written.");
-} else if (existsSync(output)) {
-  rmSync(output);
-  console.log("Preview-only Cloudflare headers removed.");
-}
+const preview = process.env.CLOUDFLARE_PREVIEW === "1";
+writeFileSync(".open-next/assets/_headers", preview ? previewHeaders : productionHeaders, "utf8");
+console.log(preview ? "Preview noindex headers written." : "Versioned asset headers written.");

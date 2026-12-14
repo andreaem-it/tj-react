@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@mep-agency/next-iubenda"],
   async redirects() {
     return [
+      ...[["/compatibilita", "/compatibility"], ["/feed", "/feed.xml"], ["/rss.xml", "/feed.xml"]].map(([source, destination]) => ({ source, destination, statusCode: 301 })),
       // Vecchi archivi WordPress. La paginazione viene servita dalla route
       // dedicata; gli archivi mensili, non più disponibili nel backend attuale,
       // confluiscono nell'archivio generale invece di restituire un 404.
@@ -183,7 +184,7 @@ const nextConfig: NextConfig = {
           // Worker on every request. Stale content is refreshed in background.
           {
             key: "Cloudflare-CDN-Cache-Control",
-            value: "public, max-age=300, stale-while-revalidate=3600, stale-if-error=86400",
+            value: "public, max-age=300, must-revalidate",
           },
           ...securityHeaders,
         ],

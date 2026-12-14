@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+import type { fetchTrendingVelocity } from "@/lib/home/trendingVelocity";
+import { articleCardData } from "@/lib/articleCardData";
 import HeroSection from "./HeroSection";
 import HomeLoadMoreGrid from "./HomeLoadMoreGrid";
 import SocialFollowButtons from "./SocialFollowButtons";
@@ -29,9 +32,7 @@ interface HomeContentProps {
   mostReadPosts: PostListItem[];
   weekTrendingPosts: PostListItem[];
   monthTrendingPosts: PostListItem[];
-  hour1TrendingPosts?: PostListItem[];
-  hour6TrendingPosts?: PostListItem[];
-  hour24TrendingPosts?: PostListItem[];
+  velocityRequest?: Promise<Awaited<ReturnType<typeof fetchTrendingVelocity>> | null> | null;
   categoryId?: number;
   /**
    * Testo dell'H1. Le pagine categoria devono passare il proprio: senza,
@@ -75,9 +76,7 @@ export default function HomeContent({
   mostReadPosts,
   weekTrendingPosts,
   monthTrendingPosts,
-  hour1TrendingPosts = [],
-  hour6TrendingPosts = [],
-  hour24TrendingPosts = [],
+  velocityRequest,
   categoryId,
   heading = DEFAULT_HEADING,
   breakingSlot,
@@ -115,11 +114,11 @@ export default function HomeContent({
           />
           {beforeGridSlot && <div className="mb-8">{beforeGridSlot}</div>}
           <HomeLoadMoreGrid
-            initialPosts={initialGridPosts}
+            initialPosts={initialGridPosts.map(articleCardData)}
             /* Post già consumati dall'API, hero compresi: la griglia ne riceve
                solo una parte, ma per calcolare la pagina da cui riprendere
                serve il totale, altrimenti si richiedono post già a schermo. */
-            initialConsumedPosts={consumedPosts ?? initialPosts}
+            initialSeenIds={(consumedPosts ?? initialPosts).map((post) => post.id)}
             initialTotalPages={initialTotalPages}
             initialPagesConsumed={initialPagesConsumed}
             categoryId={categoryId}
@@ -136,18 +135,43 @@ export default function HomeContent({
             adSlot={homeSidebarSlot}
           />
           {rankingsSlot ?? (
-            <HomeRankingsSidebar
-              mostReadPosts={mostReadPosts}
-              weekPosts={weekTrendingPosts}
-              monthPosts={monthTrendingPosts}
-              hour1Posts={hour1TrendingPosts}
-              hour6Posts={hour6TrendingPosts}
-              hour24Posts={hour24TrendingPosts}
-            />
+            <Suspense fallback={<div aria-hidden className="min-h-80" />}>
+              <Rankings
+                mostReadPosts={mostReadPosts}
+                weekTrendingPosts={weekTrendingPosts}
+                monthTrendingPosts={monthTrendingPosts}
+                velocityRequest={velocityRequest}
+              />
+            </Suspense>
           )}
         </div>
       </div>
       {afterGridSlot && <div className="mt-10 flex flex-col gap-10">{afterGridSlot}</div>}
     </div>
+  );
+}
+
+async function Rankings({ mostReadPosts, weekTrendingPosts, monthTrendingPosts, velocityRequest }: Pick<
+  HomeContentProps, "mostReadPosts" | "weekTrendingPosts" | "monthTrendingPosts" | "velocityRequest"
+>) {
+  const velocity = await velocityRequest;
+  if (velocity && (velocity.hour1.length || velocity.hour6.length || velocity.hour24.length)) {
+    return (
+      <HomeRankingsSidebar
+        mostReadPosts={[]}
+        weekPosts={[]}
+        monthPosts={[]}
+        hour1Posts={velocity.hour1}
+        hour6Posts={velocity.hour6}
+        hour24Posts={velocity.hour24}
+      />
+    );
+  }
+  return (
+    <HomeRankingsSidebar
+      mostReadPosts={mostReadPosts}
+      weekPosts={weekTrendingPosts}
+      monthPosts={monthTrendingPosts}
+    />
   );
 }

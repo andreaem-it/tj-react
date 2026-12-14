@@ -1,3 +1,5 @@
+import { htmlToText } from "./content/text";
+import { chronologicalPosts } from "./publicationOrder";
 import https from "node:https";
 import { unstable_cache } from "next/cache";
 import { ANDREA_EMILI, normalizeArticleAuthor } from "@/lib/editorialIdentity";
@@ -22,7 +24,7 @@ export const TJ_FETCH_REVALIDATE = 3600;
  * un'ora è soltanto la rete di sicurezza: evitare la rigenerazione ogni minuto
  * impedisce che una normale visita paghi la latenza dell'API editoriale.
  */
-export const TJ_HOME_FETCH_REVALIDATE = 3600;
+export const TJ_HOME_FETCH_REVALIDATE = 300;
 
 /**
  * TTL del fetch del *singolo* articolo, volutamente più corto.
@@ -142,7 +144,7 @@ export type PostListItem = Omit<PostWithMeta, "content" | "link">;
 function toListItem(post: PostWithMeta): PostListItem {
   // Copia + delete (anziché destructuring) così un nuovo campo aggiunto a
   // `PostWithMeta` continua a propagarsi alle liste senza modifiche qui.
-  const item: Partial<PostWithMeta> = { ...post };
+  const item: Partial<PostWithMeta> = { ...post, excerpt: htmlToText(post.excerpt) };
   delete item.content;
   delete item.link;
   return item as PostListItem;
@@ -454,7 +456,7 @@ export async function fetchPostsForInitialDisplay(params: {
       categoryIds,
     });
     return {
-      posts: posts.slice(0, INITIAL_POSTS_TARGET),
+      posts: chronologicalPosts(posts).slice(0, INITIAL_POSTS_TARGET),
       totalPages: Math.max(1, totalPages),
       pagesConsumed: 1,
     };
@@ -480,7 +482,7 @@ export async function fetchPostsForInitialDisplay(params: {
   }
 
   return {
-    posts: all.slice(0, INITIAL_POSTS_TARGET),
+    posts: chronologicalPosts(all).slice(0, INITIAL_POSTS_TARGET),
     totalPages,
     pagesConsumed: page,
   };
@@ -694,7 +696,7 @@ async function fetchPostBySlugFromApi(slug: string): Promise<PostBySlugResult> {
     if (nativeRes.ok) {
       try {
         const nativePost = await parsePost(nativeRes);
-        if (nativePost) return { status: "found", post: nativePost };
+        if (nativePost) return { status: "found", post: {...nativePost,excerpt:htmlToText(nativePost.excerpt)} };
       } catch {
         // Continua con il fallback WordPress.
       }
@@ -894,7 +896,7 @@ export async function fetchHome(): Promise<TjHomeResponse | null> {
       },
       // Cambio intenzionale della chiave: invalida la risposta legacy rimasta
       // nella cache distribuita prima della quarantena delle immagini native.
-      ["tj-home-v4"],
+      ["tj-home-v5"],
       { revalidate: TJ_HOME_FETCH_REVALIDATE, tags: ["tj-home"] },
     )();
   } catch {

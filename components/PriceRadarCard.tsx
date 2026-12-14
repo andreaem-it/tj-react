@@ -62,7 +62,7 @@ export default function PriceRadarCard({ offer }: PriceRadarCardProps) {
   const lastPriceUpdate = formatLastPriceUpdate(offer.created_at);
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-card border border-border bg-content-bg shadow-card transition-all duration-300 md:hover:border-accent/40 md:hover:shadow-card-raised">
+    <article data-price-asin={offer.asin} data-current-price={offer.price} className="group relative flex h-full flex-col overflow-hidden rounded-card border border-border bg-content-bg shadow-card transition-all duration-300 md:hover:border-accent/40 md:hover:shadow-card-raised">
       <div className="relative aspect-square bg-sidebar-bg overflow-hidden">
         {imageUrl ? (
           useNextImage ? (

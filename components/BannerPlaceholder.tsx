@@ -32,7 +32,7 @@ export default function BannerPlaceholder({
         adFormat="vertical"
         adPosition={`sidebar_${side}`}
         fullWidthResponsive={false}
-        deferUntilVisible={false}
+        deferUntilVisible
         rootMargin="400px"
         style={{ minHeight: `${Math.min(minHeight, 600)}px` }}
       />

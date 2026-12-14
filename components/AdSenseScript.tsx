@@ -39,6 +39,7 @@ function IubendaAdSenseScript() {
     const script = document.createElement("script");
     script.id = ADSENSE_SCRIPT_ID;
     script.async = true;
+    script.fetchPriority = "low";
     script.src = adsenseJsUrl(clientId);
     if (!script.src.startsWith(window.location.origin)) {
       script.crossOrigin = "anonymous";

@@ -208,6 +208,7 @@ export interface MegamenuPost {
 }
 
 export interface PostsPageJson {
+  _error?: true;
   posts: PostWithMeta[];
   totalPages?: number;
 }

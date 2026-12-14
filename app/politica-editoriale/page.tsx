@@ -53,8 +53,12 @@ export default function PoliticaEditorialePage() {
           <p>
             Gli articoli possono essere scritti direttamente dagli autori o redatti con il supporto
             di strumenti di intelligenza artificiale, sempre sotto la responsabilità della
-            redazione. Quando le informazioni provengono da fonti esterne, ci impegniamo a citare
-            chiaramente la fonte e a verificarne l’accuratezza per quanto possibile.
+            redazione. Per le notizie basate su informazioni esterne, la fonte va indicata
+            chiaramente nell’articolo e verificata per quanto possibile. Quando è disponibile,
+            privilegiamo la fonte primaria; per report e indiscrezioni indichiamo la pubblicazione
+            o il soggetto da cui provengono. Le guide e le recensioni possono richiedere riferimenti
+            diversi. I contenuti storici potrebbero non riflettere ancora in modo uniforme questo
+            standard.
           </p>
         </section>
 

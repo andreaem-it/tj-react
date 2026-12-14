@@ -1,4 +1,4 @@
-import Image from "next/image";
+import TechJournalLogo from "./TechJournalLogo";
 import Link from "next/link";
 import { Skeleton } from "./Skeleton";
 
@@ -12,16 +12,7 @@ export default function HeaderSkeleton() {
             <Skeleton className="w-full h-full rounded" />
           </div>
           <Link href="/" className="flex items-center shrink-0 min-w-0" aria-label="TechJournal">
-            <Image
-              src="/techjournal-logo-grey.webp"
-              alt=""
-              width={449}
-              height={72}
-              className="h-9 w-auto object-contain dark:hidden"
-              priority
-              aria-hidden
-            />
-            <Image src="/techjournal-logo.webp" alt="" width={447} height={72} className="hidden h-9 w-auto object-contain dark:block" priority aria-hidden />
+            <TechJournalLogo />
           </Link>
           <div className="flex items-center gap-4 shrink-0">
             <Skeleton className="w-6 h-6 rounded" />

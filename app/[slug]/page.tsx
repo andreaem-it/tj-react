@@ -1,3 +1,4 @@
+import { categoryArchiveHeading } from "@/lib/publicationOrder";
 import ComparisonGuides from "@/components/ComparisonGuides";
 import { redirect, notFound } from "next/navigation";
 import {
@@ -254,7 +255,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
       categoryId={cat.id}
       // Senza questo, l'archivio erediterebbe l'H1 della home: stesso H1 su
       // /apple, /tech, /ia… e in contraddizione col title della pagina.
-      heading={`${categoryLabel(cat, categories)}: ultime notizie e articoli`}
+      heading={categoryArchiveHeading(categoryLabel(cat, categories),initialPosts)}
     />
   );
 }

@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import ArticleCard from "./ArticleCard";
-import type { PostListItem } from "@/lib/api";
+import type { ArticleCardData } from "@/lib/articleCardData";
 
 const PER_SLIDE = 3;
 
 interface RelatedArticlesSliderProps {
   /** Intestazione della sezione; il valore predefinito promette pertinenza. */
   heading?: string;
-  posts: PostListItem[];
+  posts: ArticleCardData[];
 }
 
 export default function RelatedArticlesSlider({ posts, heading }: RelatedArticlesSliderProps) {
@@ -57,7 +57,7 @@ export default function RelatedArticlesSlider({ posts, heading }: RelatedArticle
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {visible.map((post) => (
-          <ArticleCard key={post.id} post={post} />
+          <ArticleCard key={post.id} post={post} sizes="(min-width: 1024px) 272px, (min-width: 768px) 33vw, 100vw" />
         ))}
       </div>
       {totalSlides > 1 && (

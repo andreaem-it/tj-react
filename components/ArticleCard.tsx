@@ -3,17 +3,18 @@
 import Image from "next/image";
 import TjLink from "@/components/TjLink";
 import { useState } from "react";
-import type { PostListItem } from "@/lib/api";
+import type { ArticleCardData } from "@/lib/articleCardData";
 import { getCategoryUrlSlugFromWpSlug } from "@/lib/categorySlugs";
 import { BLUR_DATA_URL } from "@/lib/constants";
 import { withCloudflareImageAspect } from "@/lib/cloudflareImageUrl";
 
 interface ArticleCardProps {
-  post: PostListItem;
+  post: ArticleCardData;
   variant?: "default" | "hero" | "strip";
   size?: "large" | "medium" | "small";
   /** Imposta priority per le immagini above-the-fold (hero, prime card). */
   priority?: boolean;
+  sizes?: string;
 }
 
 function formatAbsoluteDate(dateStr: string): string {
@@ -25,18 +26,15 @@ function formatAbsoluteDate(dateStr: string): string {
   });
 }
 
-export default function ArticleCard({ post, variant = "default", size, priority }: ArticleCardProps) {
+export default function ArticleCard({ post, variant = "default", size, priority, sizes = "(min-width: 1280px) 608px, (min-width: 768px) 50vw, 100vw" }: ArticleCardProps) {
   const [heroImageError, setHeroImageError] = useState(false);
   const categoryUrlSlug = getCategoryUrlSlugFromWpSlug(post.categorySlug);
   const href = `/${categoryUrlSlug}/${post.slug}`;
   const categoryHref = `/${categoryUrlSlug}`;
   const showHeroImage = variant === "hero" && post.imageUrl && !heroImageError;
-  const heroSizes =
-    size === "large"
-      ? "(max-width: 768px) 50vw, (max-width: 1280px) 50vw, 50vw"
-      : size === "medium"
-        ? "(max-width: 768px) 50vw, (max-width: 1280px) 50vw, 25vw"
-        : "(max-width: 768px) 50vw, (max-width: 1280px) 50vw, 25vw";
+  const heroSizes = size === "large"
+    ? "(min-width: 1280px) 618px, (min-width: 1024px) 50vw, 100vw"
+    : "(min-width: 1280px) 303px, (min-width: 1024px) 25vw, 100vw";
 
   if (variant === "strip") {
     return (
@@ -48,11 +46,10 @@ export default function ArticleCard({ post, variant = "default", size, priority 
               alt={post.imageAlt}
               fill
               className="object-cover transition-transform md:group-hover:scale-105"
-              sizes="(max-width: 768px) 50vw, 20vw"
+              sizes="(min-width: 1280px) 240px, (min-width: 1024px) 20vw, (min-width: 768px) 33vw, 50vw"
               placeholder="blur"
               blurDataURL={BLUR_DATA_URL}
-            loading="lazy"
-            fetchPriority="low"
+              loading="lazy"
             />
           )}
         </div>
@@ -80,9 +77,8 @@ export default function ArticleCard({ post, variant = "default", size, priority 
             sizes={heroSizes}
             placeholder="blur"
             blurDataURL={BLUR_DATA_URL}
-            priority={priority}
             loading={priority ? "eager" : "lazy"}
-            fetchPriority={priority ? "high" : "low"}
+            fetchPriority={priority ? "high" : undefined}
             onError={() => setHeroImageError(true)}
           />
         ) : (
@@ -95,6 +91,8 @@ export default function ArticleCard({ post, variant = "default", size, priority 
           <span className="block bg-accent text-gray-900 text-[10px] md:text-xs font-semibold uppercase tracking-wide px-2 py-0.5 mb-1 w-fit">
             {post.categoryName}
           </span>
+          <time dateTime={post.date} className="block text-xs text-white bg-black/80 w-fit px-2 mb-1">{formatAbsoluteDate(post.date)}</time>
+          {post.modified && Date.parse(post.modified) > Date.parse(post.date) && <span className="block text-xs text-white bg-black/80 w-fit px-2 mb-1">Aggiornato: <time dateTime={post.modified}>{formatAbsoluteDate(post.modified)}</time></span>}
           {/* box-decoration-clone: lo sfondo nero viene applicato a ogni riga del testo, non a un contenitore */}
           <span
             className={`block overflow-hidden max-w-full ${titleLines === 2 ? "line-clamp-2" : "line-clamp-3"}`}
@@ -127,12 +125,11 @@ export default function ArticleCard({ post, variant = "default", size, priority 
             alt={post.imageAlt}
             fill
             className="object-cover transition-transform md:group-hover:scale-105"
-            sizes="(max-width: 768px) 50vw, (max-width: 1280px) 50vw, 33vw"
+            sizes={sizes}
             placeholder="blur"
             blurDataURL={BLUR_DATA_URL}
-            priority={priority}
             loading={priority ? "eager" : "lazy"}
-            fetchPriority={priority ? "high" : "low"}
+            fetchPriority={priority ? "high" : undefined}
           />
         ) : (
           <div className="absolute inset-0 bg-sidebar-bg" />

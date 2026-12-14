@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ da: string; a: string }>;
+  searchParams: Promise<{ uso?: string }>;
 }
 
 function comparisonCanonical(fromSlug: string, toSlug: string) {
@@ -31,8 +32,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function IphoneUpgradeComparisonPage({ params }: PageProps) {
+export default async function IphoneUpgradeComparisonPage({ params, searchParams }: PageProps) {
   const { da, a } = await params;
+  const { uso } = await searchParams;
 
-  return <IphoneUpgradePage searchParams={Promise.resolve({ da, a })} redirectToCleanUrl={false} />;
+  return <IphoneUpgradePage searchParams={Promise.resolve({ da, a, uso })} redirectToCleanUrl={false} />;
 }

@@ -129,7 +129,7 @@ test("una data malformata non rompe l'ordinamento", () => {
   const rotto = candidate("iOS 27: le novità", 1);
   rotto.post.date = "non-una-data";
   const related = rankRelated(base, [rotto], { now: NOW });
-  assert.equal(related.length, 1);
+  assert.equal(related.length, 0);
 });
 
 // ---------------------------------------------------------------------------
@@ -176,4 +176,16 @@ test("il limite degli sviluppi mostrati è rispettato", () => {
   const story = buildStoryTimeline(base, pool, { limit: 3 })!;
   assert.equal(story.previous.length, 3);
   assert.equal(story.total, 13);
+});
+
+test("correlati oltre 180 giorni e duplicati dello stesso evento sono esclusi", () => {
+  const base = candidate("iOS 27 beta 6 disponibile per sviluppatori", 0);
+  const duplicate = candidate("Disponibile iOS 27 beta 6 per sviluppatori", 1);
+  const old = candidate("iOS 27: guida alle funzioni", 181*24);
+  assert.deepEqual(rankRelated(base, [duplicate, old], {now:NOW}), []);
+});
+test('la medesima release resta esclusa anche se descrive funzioni diverse',()=>{
+ const base=candidate('iOS 27.3 introduce nuove funzioni',0);
+ const duplicate=candidate('Apple rilascia iOS 27.3 con correzioni',2);
+ assert.deepEqual(rankRelated(base,[duplicate],{now:NOW}),[]);
 });

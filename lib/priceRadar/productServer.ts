@@ -1,3 +1,4 @@
+import { PRICE_RADAR_REVALIDATE_SECONDS } from "./cachePolicy";
 import { getTjApiBaseUrl } from "@/lib/config/tjApi";
 import { tjApiServerHeaders } from "@/lib/tjApiServerHeaders";
 import {
@@ -37,15 +38,8 @@ const UPSTREAM_TIMEOUT_MS = 6000;
 const UPSTREAM_COOLDOWN_MS = 30_000;
 let upstreamUnavailableUntil = 0;
 
-/**
- * TTL dei dati prodotto.
- *
- * Più lungo dei 300s della lista: la pagina di dettaglio mostra uno storico che
- * si muove al ritmo del tracker (`check_interval_minutes` è dell'ordine delle
- * ore), quindi rigenerarla ogni cinque minuti costerebbe richieste senza
- * cambiare ciò che si vede.
- */
-export const PRODUCT_REVALIDATE_SECONDS = 1800;
+/** Catalogo, dettaglio e lista condividono il TTL per evitare prezzi divergenti. */
+export const PRODUCT_REVALIDATE_SECONDS = PRICE_RADAR_REVALIDATE_SECONDS;
 
 async function getJson<T>(url: string, revalidate: number): Promise<T | null> {
   if (Date.now() < upstreamUnavailableUntil) return null;
@@ -55,7 +49,7 @@ async function getJson<T>(url: string, revalidate: number): Promise<T | null> {
   try {
     const res = await fetch(url, {
       headers: tjApiServerHeaders(),
-      next: { revalidate },
+      next: { revalidate, tags: ["price-radar"] },
       signal: controller.signal,
     });
     if (!res.ok) {

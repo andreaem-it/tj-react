@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useDialogFocus } from "./useDialogFocus";
+import { newsletterEligible } from "@/lib/newsletter/engagement";
 import { trackEvent } from "@/lib/analytics/client";
 
 const STORAGE_KEY = "newsletter-dismissed-v1";
@@ -18,19 +19,21 @@ export default function NewsletterModal() {
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      const dismissed = window.localStorage.getItem(STORAGE_KEY);
-      if (!dismissed) {
-        // Mostra il box dopo un breve delay per non disturbare subito.
-        const t = setTimeout(() => {
-          setOpen(true);
-          trackEvent("newsletter_form_view", { form_location: "modal" });
-        }, 4000);
-        return () => clearTimeout(t);
-      }
-    } catch {
-      // ignore
-    }
+    // Mobile uses the permanent footer invitation: no overlay on the article.
+    let visibleMs = 0;
+    const timer = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      visibleMs += 1000;
+      try {
+        const scroll = window.scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        if (!newsletterEligible({visibleMs, scroll, width: window.innerWidth, dismissed: localStorage.getItem(STORAGE_KEY), shownAt: Number(localStorage.getItem("newsletter-shown-at")), now: Date.now()})) return;
+        localStorage.setItem("newsletter-shown-at", String(Date.now()));
+        clearInterval(timer);
+        setOpen(true);
+        trackEvent("newsletter_form_view", { form_location: "modal" });
+      } catch { clearInterval(timer); }
+    }, 1000);
+    return () => clearInterval(timer);
   }, []);
 
   const close = useCallback(() => {

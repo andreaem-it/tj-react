@@ -16,6 +16,7 @@ export default function Footer() {
             © {new Date().getFullYear()} TechJournal. Tutti i diritti riservati.
           </p>
           <nav className="flex flex-wrap items-center justify-center gap-4 md:gap-6" aria-label="Link utili">
+            <a href="/feed.xml" className="inline-flex min-h-11 items-center text-muted hover:text-accent text-sm">RSS</a>
             <Link href="/chi-siamo" className="inline-flex min-h-11 items-center text-muted hover:text-accent transition-colors text-sm" prefetch={false}>
               Chi siamo
             </Link>

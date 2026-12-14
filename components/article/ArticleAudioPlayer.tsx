@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { audioElapsedTime, audioPositionAtTime, audioTotalDuration } from "@/lib/audioTimeline";
 import { parseAudioPlaybackState, serializeAudioPlaybackState } from "@/lib/audioPlayback";
-import { track } from "@vercel/analytics";
+import { trackEvent as track } from "@/lib/analytics/client";
 
 interface ArticleAudioResponse {
   segmentUrls: string[];

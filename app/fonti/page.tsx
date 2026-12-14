@@ -62,11 +62,15 @@ export default function FontiPage() {
         <section>
           <h2 className="text-lg font-semibold text-foreground">Come citiamo le fonti</h2>
           <p>
-            Quando un articolo riprende un&apos;informazione da un&apos;altra pubblicazione, il
-            link alla fonte originale compare in fondo al testo, nella sezione &quot;Fonti&quot;
-            dell&apos;articolo stesso. Non aggiungiamo citazioni che l&apos;articolo non contenga
-            già: se un pezzo non cita fonti esterne, è perché si basa su comunicati diretti o su
-            un aggiornamento di un contenuto già pubblicato in precedenza.
+            Quando una notizia si basa su informazioni pubblicate da una fonte esterna, il
+            riferimento dovrebbe comparire in fondo all&apos;articolo, nella sezione &quot;Fonti&quot;.
+            Per le informazioni comunicate direttamente da un&apos;azienda, la fonte primaria può
+            essere un comunicato, una nota di rilascio o la documentazione ufficiale. Le guide,
+            le recensioni e gli aggiornamenti di articoli precedenti possono avere esigenze di
+            citazione diverse. L&apos;archivio comprende anche contenuti pubblicati prima
+            dell&apos;adozione uniforme di questo standard: l&apos;assenza di una sezione Fonti non
+            dimostra da sola quale sia stata la fonte originaria. Non aggiungiamo retroattivamente
+            riferimenti che non possiamo verificare.
           </p>
         </section>
 

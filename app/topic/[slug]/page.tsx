@@ -204,7 +204,7 @@ export default async function TopicPage({ params }: TopicPageProps) {
               <SectionTitle id="tj-topic-latest">Ultime notizie</SectionTitle>
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {latest.map(({ post }, index) => (
-                  <ArticleCardStatic key={post.id} post={post} priority={index < 3} />
+                  <ArticleCardStatic key={post.id} post={post} priority={index === 0} sizes="(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
                 ))}
               </div>
             </section>

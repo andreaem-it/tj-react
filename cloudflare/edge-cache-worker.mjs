@@ -6,7 +6,7 @@ import openNextWorker, {
 
 export { BucketCachePurge, DOQueueHandler, DOShardedTagCache };
 
-const HOME_CACHE_KEY = "https://www.techjournal.it/__tj-edge-cache/home-v4";
+const HOME_CACHE_KEY = "https://www.techjournal.it/__tj-edge-cache/home-v5";
 
 function isPublicHomepageRequest(request) {
   if (request.method !== "GET") return false;
@@ -44,7 +44,7 @@ function withCacheStatus(response, status) {
   });
 }
 
-export default {
+const homepageWorker = {
   async fetch(request, env, ctx) {
     if (!isPublicHomepageRequest(request)) {
       return openNextWorker.fetch(request, env, ctx);
@@ -77,3 +77,5 @@ export default {
     return withCacheStatus(response, "MISS");
   },
 };
+
+export default homepageWorker;

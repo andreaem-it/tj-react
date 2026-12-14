@@ -41,9 +41,9 @@ import type { Metadata } from "next";
 /**
  * Rete di sicurezza, non il meccanismo primario: la home viene invalidata
  * on-demand dal webhook di pubblicazione (`/api/webhooks/wp-post-published`).
- * Se il webhook non è configurato o fallisce, si riallinea entro un'ora.
+ * Se il webhook non è configurato o fallisce, si riallinea entro cinque minuti.
  */
-export const revalidate = 3600;
+export const revalidate = 300;
 
 const siteUrl = SITE_URL.replace(/\/$/, "");
 
@@ -164,7 +164,7 @@ async function EvergreenSection({
     <HomeSectionShell section={section}>
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {posts.map((post) => (
-          <ArticleCardStatic key={post.id} post={post} />
+          <ArticleCardStatic key={post.id} post={post} sizes="(min-width: 1280px) 300px, (min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" />
         ))}
       </div>
     </HomeSectionShell>
@@ -199,9 +199,6 @@ export default async function HomePage() {
   let mostReadPosts = emptyPosts;
   let weekTrendingPosts = emptyPosts;
   let monthTrendingPosts = emptyPosts;
-  let hour1TrendingPosts = emptyPosts;
-  let hour6TrendingPosts = emptyPosts;
-  let hour24TrendingPosts = emptyPosts;
   /**
    * Insieme più ampio dei soli articoli mostrati, usato per misurare il calore
    * degli argomenti.
@@ -213,9 +210,14 @@ export default async function HomePage() {
   let signalPool = emptyPosts;
 
   const loadFromPostsFallback = async () => {
-    // Nessun ripiego su WordPress: una home degradata deve restare osservabile,
-    // non mostrare articoli di una sorgente che l'operatore ha disattivato.
-    console.error("[Home] backend.techjournal.it non disponibile: fallback WordPress disabilitato");
+    // Il fallback usa lo stesso backend canonico: un guasto del batch home
+    // non deve eliminare hero e notizie quando l'archivio è ancora disponibile.
+    const result = await fetchPosts({ perPage: HOME_INITIAL_POSTS, page: 1, requestCache: "no-store" });
+    if (result.error || result.posts.length === 0) throw new Error("Archivio backend non disponibile");
+    initialPosts = result.posts.slice(0, HOME_INITIAL_POSTS);
+    totalPages = Math.max(1, Math.ceil(result.totalPages * HOME_INITIAL_POSTS / ARCHIVE_PAGE_SIZE));
+    pagesConsumed = Math.ceil(initialPosts.length / ARCHIVE_PAGE_SIZE);
+    signalPool = initialPosts;
   };
 
   try {
@@ -262,13 +264,6 @@ export default async function HomePage() {
    * dentro lo stesso render.
    */
   const now = Date.now();
-  const velocity = await fetchTrendingVelocity(
-    [...initialPosts, ...signalPool, ...mostReadPosts],
-    5,
-  ).catch(() => ({ hour1: emptyPosts, hour6: emptyPosts, hour24: emptyPosts }));
-  hour1TrendingPosts = velocity.hour1;
-  hour6TrendingPosts = velocity.hour6;
-  hour24TrendingPosts = velocity.hour24;
   const displayItems = prepareItems(initialPosts);
   const ranked = rankHomeItems(displayItems, { now, overrides: HOME_RANKING_OVERRIDES });
   const rankedPosts = ranked.map((item) => item.post);
@@ -280,6 +275,18 @@ export default async function HomePage() {
     ...displayItems,
     ...prepareItems(signalPool.filter((post) => !seenInPool.has(post.id))),
   ];
+
+  const trafficUsable = hasUsableTrafficSignal(
+    [...initialPosts, ...mostReadPosts, ...signalPool],
+    { now },
+  );
+  const topics = trafficUsable ? [] : hotTopics(heatItems, now, { limit: 6 });
+  // La classifica è invisibile quando la sidebar mostra gli argomenti caldi.
+  // Altrimenti la richiesta può procedere insieme al recupero dello speciale.
+  const velocityRequest = topics.length ? null : fetchTrendingVelocity(
+    [...initialPosts, ...signalPool, ...mostReadPosts],
+    5,
+  ).catch(() => null);
 
   const heroSection = sectionById("hero");
   const heroCount = heroSection?.limit ?? 4;
@@ -345,12 +352,6 @@ export default async function HomePage() {
     ...BREAKING_ENTRIES,
   ].filter((entry): entry is NonNullable<typeof entry> => entry != null);
 
-  const trafficUsable = hasUsableTrafficSignal(
-    [...initialPosts, ...mostReadPosts, ...signalPool],
-    { now },
-  );
-  const topics = trafficUsable ? [] : hotTopics(heatItems, now, { limit: 6 });
-
   /**
    * La griglia non ripete ciò che lo speciale mostra già.
    *
@@ -379,16 +380,14 @@ export default async function HomePage() {
     <>
       <HomeContent
         initialPosts={displayedPosts}
-        consumedPosts={rankedPosts}
+        consumedPosts={[...rankedPosts, ...spotlightPosts.filter((post) => !seenInPool.has(post.id))]}
         initialTotalPages={totalPages}
         initialPagesConsumed={pagesConsumed}
         offertePosts={offertePosts}
         mostReadPosts={mostReadPosts}
         weekTrendingPosts={weekTrendingPosts}
         monthTrendingPosts={monthTrendingPosts}
-        hour1TrendingPosts={hour1TrendingPosts}
-        hour6TrendingPosts={hour6TrendingPosts}
-        hour24TrendingPosts={hour24TrendingPosts}
+        velocityRequest={velocityRequest}
         breakingSlot={<BreakingBar entry={activeBreaking(now, breakingCandidates)} />}
         beforeGridSlot={
           spotlightTopic && spotlightPosts.length > 0 ? (

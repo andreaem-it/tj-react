@@ -42,7 +42,7 @@ export default function TopicSpotlight({
       <div className="rounded-lg border border-border bg-content-bg p-4 md:p-5">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {posts.map((post) => (
-            <ArticleCardStatic key={post.id} post={post} priority={false} />
+            <ArticleCardStatic key={post.id} post={post} sizes="(min-width: 1280px) 300px, (min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" priority={false} />
           ))}
         </div>
         <p className="mt-4 text-sm">

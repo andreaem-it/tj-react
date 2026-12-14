@@ -1,3 +1,4 @@
+import { productionHeaders } from "./cloudflare-asset-headers.mjs";
 import fs from "node:fs";
 import nextEnv from "@next/env";
 
@@ -32,7 +33,7 @@ if (missingAdVars.length > 0) {
 if (!fs.existsSync(".open-next/worker.js")) {
   throw new Error("Missing production bundle. Run npm run cf:build:production first.");
 }
-if (fs.existsSync(".open-next/assets/_headers")) {
-  throw new Error("Production bundle contains preview-only noindex headers.");
+if (fs.readFileSync(".open-next/assets/_headers", "utf8") !== productionHeaders) {
+  throw new Error("Unexpected production headers. Rebuild before deploying.");
 }
 console.log("Production guard passed: no route, no workers.dev endpoint, no preview headers.");

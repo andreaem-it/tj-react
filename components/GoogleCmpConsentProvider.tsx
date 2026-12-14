@@ -1,5 +1,6 @@
 "use client";
 
+import { allowedStatus } from "@/lib/analytics/consent";
 import { ReactNode, useEffect, useRef } from "react";
 
 const GA_NEED_EVENT = "techjournal:ga-needed";
@@ -47,9 +48,7 @@ declare global {
 }
 
 function allowed(status: number | undefined, googlefc: GoogleFc): boolean {
-  const values = googlefc.ConsentModePurposeStatusEnum;
-  return status === values?.CONSENT_MODE_PURPOSE_STATUS_GRANTED ||
-    status === values?.CONSENT_MODE_PURPOSE_STATUS_NOT_APPLICABLE;
+  return allowedStatus(status, googlefc.ConsentModePurposeStatusEnum);
 }
 
 /**
@@ -63,10 +62,13 @@ export default function GoogleCmpConsentProvider({ children }: { children: React
   const pendingFingerprint = useRef<string | null>(null);
 
   useEffect(() => {
+    let active = true;
+    let revision = 0;
     const googlefc = (window.googlefc = window.googlefc || { callbackQueue: [] });
     googlefc.callbackQueue = googlefc.callbackQueue || [];
 
     const publish = (tcfData: TcfData | null) => {
+      if (!active) return;
       const values = googlefc.getGoogleConsentModeValues?.();
       if (!values) return;
 
@@ -96,7 +98,18 @@ export default function GoogleCmpConsentProvider({ children }: { children: React
         consent: { analytics, marketing },
       };
       const fingerprint = JSON.stringify(payload);
-      if (lastSavedFingerprint.current === fingerprint || pendingFingerprint.current === fingerprint) return;
+      if (pendingFingerprint.current === fingerprint) return;
+      if (!pendingFingerprint.current && lastSavedFingerprint.current === fingerprint) return;
+      const current = ++revision;
+      // Una revoca vale subito. Una nuova autorizzazione attende la ricevuta.
+      const previous = window.__techjournalGoogleConsent;
+      if (previous && ((previous.analytics && !analytics) || (previous.marketing && !marketing))) {
+        window.__techjournalGoogleConsent = {
+          ready: true, analytics: previous.analytics && analytics, marketing: previous.marketing && marketing,
+        };
+        window.dispatchEvent(new CustomEvent(CONSENT_UPDATED_EVENT));
+      }
+      lastSavedFingerprint.current = null;
       pendingFingerprint.current = fingerprint;
 
       void fetch("/api/consent/receipts", {
@@ -107,6 +120,7 @@ export default function GoogleCmpConsentProvider({ children }: { children: React
         body: JSON.stringify(payload),
       }).then((response) => {
         if (!response.ok) throw new Error(`Consent receipt failed: ${response.status}`);
+        if (!active || current !== revision) return;
         lastSavedFingerprint.current = fingerprint;
         window.__techjournalGoogleConsent = { ready: true, analytics, marketing };
         window.dispatchEvent(new CustomEvent(CONSENT_UPDATED_EVENT));
@@ -115,7 +129,7 @@ export default function GoogleCmpConsentProvider({ children }: { children: React
         // Fail closed: senza ricevuta dimostrabile non abilitiamo i tag opzionali.
         if (process.env.NODE_ENV === "development") console.error("[consent] receipt not stored", error);
       }).finally(() => {
-        if (pendingFingerprint.current === fingerprint) pendingFingerprint.current = null;
+        if (active && current === revision) pendingFingerprint.current = null;
       });
     };
 
@@ -125,6 +139,7 @@ export default function GoogleCmpConsentProvider({ children }: { children: React
     googlefc.callbackQueue.push({ CONSENT_MODE_DATA_READY: () => publish(latestTcfData) });
     googlefc.callbackQueue.push({
       CONSENT_API_READY: () => {
+        if (!active) return;
         window.__tcfapi?.("addEventListener", 2.2, (data, success) => {
           if (!success || !data || typeof data !== "object") return;
           latestTcfData = data as TcfData;
@@ -132,6 +147,10 @@ export default function GoogleCmpConsentProvider({ children }: { children: React
         });
       },
     });
+    return () => {
+      active = false;
+      pendingFingerprint.current = null;
+    };
   }, []);
 
   return <>{children}</>;

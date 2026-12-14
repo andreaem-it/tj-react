@@ -1,3 +1,4 @@
+import { articleCardData } from "@/lib/articleCardData";
 import type { PostListItem } from "@/lib/api";
 import TrendingSidebar from "@/components/TrendingSidebar";
 import RelatedArticlesSlider from "@/components/RelatedArticlesSlider";
@@ -22,7 +23,7 @@ export function ArticleRelatedPosts({ posts, byTopic = true }: ArticleRelatedPro
   return (
     <footer className="mt-8 pt-6 pb-6 border-t border-border px-3 md:px-8">
       <RelatedArticlesSlider
-        posts={posts}
+        posts={posts.map(articleCardData)}
         heading={byTopic ? "Articoli correlati" : "Altri articoli della categoria"}
       />
     </footer>

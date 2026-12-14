@@ -42,11 +42,6 @@ export const metadata: Metadata = {
   },
   description: "Ultime notizie su Apple, iPhone, Mac, app e tecnologia.",
   metadataBase: new URL(siteUrl),
-  alternates: {
-    types: {
-      "application/rss+xml": `${siteUrl.replace(/\/$/, "")}/feed.xml`,
-    },
-  },
   // Open Graph: solo siteName e locale in layout. Ogni pagina definisce titolo, descrizione e url
   // per evitare meta og:description duplicati (un solo set per pagina).
   openGraph: {
@@ -94,31 +89,24 @@ export default function RootLayout({
     <>
       <SiteStructuredData />
       <GoogleAnalytics />
-      <MicrosoftClarity />
+      {process.env.NODE_ENV === "development" && <MicrosoftClarity />}
       <AnalyticsEvents />
       <AdSenseScript />
       <AppShell>{children}</AppShell>
-      {process.env.CLOUDFLARE_PREVIEW !== "1" && <DeferredTelemetry />}
+      {process.env.VERCEL === "1" && <DeferredTelemetry />}
     </>
   );
 
   return (
     <html lang="it" className={`${inter.variable} dark`} suppressHydrationWarning>
       <head>
+        {/* Child canonical metadata replaces alternates: keep discovery global. */}
+        <link rel="alternate" type="application/rss+xml" href={`${siteUrl.replace(/\/$/, "")}/feed.xml`} />
         <script dangerouslySetInnerHTML={{ __html: SITE_THEME_BOOTSTRAP_SCRIPT }} />
         {useGoogleCmp && <GoogleCmpBootstrap />}
-        {!proxyThirdPartyScripts && (
-          <>
-            <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossOrigin="" />
-            <link rel="dns-prefetch" href="//pagead2.googlesyndication.com" />
-            <link rel="preconnect" href="https://www.googletagmanager.com" crossOrigin="" />
-            <link rel="dns-prefetch" href="//www.googletagmanager.com" />
-            <link rel="preconnect" href="https://www.clarity.ms" crossOrigin="" />
-            <link rel="dns-prefetch" href="//www.clarity.ms" />
-          </>
+        {useGoogleCmp && !proxyThirdPartyScripts && process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID && (
+          <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossOrigin="" />
         )}
-        <link rel="preconnect" href="https://region1.google-analytics.com" crossOrigin="" />
-        <link rel="dns-prefetch" href="//region1.google-analytics.com" />
         {!useGoogleCmp && (
           <>
             <link rel="preconnect" href="https://cs.iubenda.com" crossOrigin="" />
@@ -127,7 +115,7 @@ export default function RootLayout({
             <link rel="dns-prefetch" href="//idb.iubenda.com" />
           </>
         )}
-        <link rel="preconnect" href="https://static.techjournal.it" crossOrigin="" />
+        <link rel="preconnect" href="https://static.techjournal.it" />
         <link rel="dns-prefetch" href="//static.techjournal.it" />
       </head>
       <body className="min-h-screen flex flex-col bg-background text-foreground antialiased font-sans">

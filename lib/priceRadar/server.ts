@@ -1,3 +1,5 @@
+import { loadProductList } from "./productServer";
+import { PRICE_RADAR_REVALIDATE_SECONDS } from "./cachePolicy";
 import { getTjApiBaseUrl } from "@/lib/config/tjApi";
 import { tjApiServerHeaders } from "@/lib/tjApiServerHeaders";
 import {
@@ -5,7 +7,6 @@ import {
   mapProductsToOffers,
   type PriceRadarInitialData,
 } from "@/lib/priceRadar/offers";
-import type { PriceRadarProductListItem } from "@/lib/priceRadar/types";
 import { getBetaOffers } from "@/lib/priceRadarBetaData";
 import {
   PRICE_RADAR_BETA_ENABLED,
@@ -33,7 +34,7 @@ const UPSTREAM_TIMEOUT_MS = 6000;
 /** Stesso UA delle chiamate server-to-server del proxy (vedi `lib/tjApiProxy`). */
 
 /** Allineato al TTL della cache in memoria del componente client. */
-export const PRICE_RADAR_REVALIDATE_SECONDS = 300;
+export { PRICE_RADAR_REVALIDATE_SECONDS } from "./cachePolicy";
 
 export type { PriceRadarInitialData };
 
@@ -78,21 +79,20 @@ async function loadFromTjApi(): Promise<PriceRadarInitialData> {
   // I parametri corrispondono allo stato iniziale del componente client
   // (nessuna ricerca, nessun filtro, ordinamento per sconto): l'HTML servito
   // combacia con ciò che il client renderizza dopo l'idratazione.
-  const productsUrl = `${base}/api/price-radar/products?status=active&discountOnly=1&sort=discount`;
   const filtersUrl = `${base}/api/price-radar/filters`;
 
   const [productsJson, filtersJson] = await Promise.all([
-    getJson<{ products?: PriceRadarProductListItem[] }>(productsUrl),
+    loadProductList(),
     getJson<{ brands?: string[]; categories?: string[] }>(filtersUrl),
   ]);
 
-  if (!productsJson) {
+  if (!productsJson.length) {
     return { ...EMPTY, failed: true };
   }
 
   return {
     offers: mapProductsToOffers(
-      Array.isArray(productsJson.products) ? productsJson.products : [],
+      productsJson,
     ),
     brands: Array.isArray(filtersJson?.brands) ? filtersJson.brands : [],
     categories: Array.isArray(filtersJson?.categories) ? filtersJson.categories : [],

@@ -106,6 +106,18 @@ export function rankRelated(
 
     const published = new Date(candidate.post.date).getTime();
     const hours = Number.isFinite(published) ? Math.abs(now - published) / HOUR_MS : Infinity;
+    if (hours > 180 * 24) continue;
+    const releaseKey = (title: string) => {
+      const match = title.toLowerCase().match(/\b(homeview|ios|ipados|macos|tvos|watchos|visionos)\s+(?:os\s+|software\s+)?(\d+\.\d+(?:\.\d+)?)/);
+      if (!match) return null;
+      const phase = title.toLowerCase().match(/\b(beta|rc)\s*(\d+)/);
+      return `${match[1]}:${match[2]}:${phase ? phase[0] : 'stable'}`;
+    };
+    if (Math.abs(Date.parse(base.post.date) - published) <= 72 * HOUR_MS && releaseKey(base.post.title) && releaseKey(base.post.title) === releaseKey(candidate.post.title)) continue;
+    const tokens = (title: string) => new Set(title.toLowerCase().match(/[a-zà-ù0-9]+/g)?.filter(x => x.length > 3) ?? []);
+    const left = tokens(base.post.title), right = tokens(candidate.post.title);
+    const common = [...left].filter(x => right.has(x)).length;
+    if (Math.abs(Date.parse(base.post.date) - published) <= 72 * HOUR_MS && common >= 3 && common / Math.max(1, Math.min(left.size, right.size)) >= 0.7) continue;
     // La prossimità vale al massimo quanto mezzo argomento condiviso: avvicina
     // pezzi equivalenti, non ribalta la pertinenza.
     const proximity = Number.isFinite(hours)

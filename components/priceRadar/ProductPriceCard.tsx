@@ -31,7 +31,7 @@ export default function ProductPriceCard({
   const detailHref = `/price-radar/${product.asin}`;
 
   return (
-    <article
+    <article data-price-asin={product.asin} data-current-price={product.current_price}
       className={`flex gap-4 rounded-lg border border-border bg-content-bg p-4 ${className ?? ""}`}
     >
       {product.image_url && (

@@ -7,6 +7,7 @@ import { withCloudflareImageAspect } from "@/lib/cloudflareImageUrl";
 interface ArticleCardStaticProps {
   post: PostListItem;
   priority?: boolean;
+  sizes?: string;
 }
 
 function formatDate(dateStr: string): string {
@@ -22,7 +23,7 @@ function formatDate(dateStr: string): string {
   return d.toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" });
 }
 
-export default function ArticleCardStatic({ post, priority }: ArticleCardStaticProps) {
+export default function ArticleCardStatic({ post, priority, sizes = "(min-width: 1280px) 608px, (min-width: 768px) 50vw, 100vw" }: ArticleCardStaticProps) {
   const categoryUrlSlug = getCategoryUrlSlugFromWpSlug(post.categorySlug);
   const href = `/${categoryUrlSlug}/${post.slug}`;
   const categoryHref = `/${categoryUrlSlug}`;
@@ -44,12 +45,11 @@ export default function ArticleCardStatic({ post, priority }: ArticleCardStaticP
             alt={post.imageAlt}
             fill
             className="object-cover transition-transform md:group-hover:scale-105"
-            sizes="(max-width: 768px) 50vw, (max-width: 1280px) 50vw, 33vw"
+            sizes={sizes}
             placeholder="blur"
             blurDataURL={BLUR_DATA_URL}
-            priority={priority}
             loading={priority ? "eager" : "lazy"}
-            fetchPriority={priority ? "high" : "low"}
+            fetchPriority={priority ? "high" : undefined}
           />
         ) : (
           <div className="absolute inset-0 bg-sidebar-bg" />

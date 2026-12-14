@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import ComparisonGuides from "@/components/ComparisonGuides";
 import { guides } from "@/lib/comparisonGuides";
 import Image from "next/image";
@@ -187,45 +188,6 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     categoryHref,
   });
 
-  // Correlati e trending caricati lato server (RSC): dati corretti per categoria
-  // e per visualizzazioni, niente fetch client di /api/posts/1.
-  const [articleRelated, mostReadPosts, trendingFallback, articleProducts, authorProfile] =
-    await Promise.all([
-      /**
-       * Correlati e sviluppi della storia, ordinati per argomenti in comune.
-       *
-       * Sostituisce `fetchRelatedPosts`, che restituiva "stessa categoria,
-       * ordinati per numero di letture": su un contatore che in produzione vale
-       * fra 0 e 5 quell'ordine era casuale, e la categoria escludeva proprio gli
-       * articoli più pertinenti — nel campione reale cinque pezzi su iPhone 18
-       * stanno in quattro categorie diverse.
-       */
-      loadArticleRelated({
-        post,
-        topics: enrichment.topics,
-      }).catch(() => ({ related: [] as PostWithMeta[], byTopic: false, story: null })),
-      fetchMostReadPosts({ limit: 9 }).catch(() => [] as PostWithMeta[]),
-      // Pre-fetch in parallelo: usato solo se mostReadPosts è vuoto (nessun dato di view).
-      fetchTrendingWeekAndMonth({ limit: 9 }).catch(() => ({
-        week: [] as PostWithMeta[],
-        month: [] as PostWithMeta[],
-      })),
-      // Nella stessa `Promise.all` e non dopo: aggiungere una richiesta in serie
-      // al percorso critico dell'articolo per un riquadro accessorio sarebbe uno
-      // scambio pessimo. Se fallisce, l'articolo si rende senza.
-      loadArticleProducts({
-        contentHtml: post.content,
-        articleTopics: enrichment.topics,
-      }).catch(() => []),
-      // `authorSlug` è assente finché il plugin non è aggiornato (§40): in quel
-      // caso `fetchAuthorBySlug` risponde `null` e il box "Scritto da" non
-      // compare, invece di rompere il render.
-      (post.authorSlug ? fetchAuthorBySlug(post.authorSlug) : Promise.resolve(null)).catch(
-        () => null,
-      ),
-    ]);
-  const trendingPosts = mostReadPosts.length > 0 ? mostReadPosts : trendingFallback.month;
-
   const breadcrumbItems = [
     { label: "Home", href: "/" },
     { label: post.categoryName, href: `/${postCategoryUrlSlug}` },
@@ -334,15 +296,16 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                 alt={post.imageAlt || post.title}
                 fill
                 className="object-cover"
-                sizes="(max-width: 1024px) 100vw, 960px"
-                priority
+                sizes="(min-width: 1280px) 928px, (min-width: 1024px) calc(100vw - 352px), 100vw"
+                loading="eager"
+                fetchPriority="high"
                 placeholder="blur"
                 blurDataURL={BLUR_DATA_URL}
               />
             </div>
           )}
 
-          <div className="px-3 py-6 md:p-8">
+          <div className="px-3 pt-6 md:px-8 md:pt-8">
             <ReviewBox review={post.review} />
             <TLDR points={post.tldr} />
             {shouldRenderToc(enrichment.toc) && <TableOfContents entries={enrichment.toc} />}
@@ -360,74 +323,110 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
               publishedAt={post.date}
             />
 
-            {/* Price Radar dentro l'articolo: il prezzo di cui si parla, con la
-                media registrata e la valutazione, invece del solo "è in
-                offerta". Compare unicamente se il prodotto è davvero associato —
-                ASIN citato nel pezzo o argomento specifico in comune. */}
-            {articleProducts.length > 0 && (
-              <section className="mt-8 border-t border-border pt-5" aria-labelledby="tj-art-prodotti">
-                <h2
-                  id="tj-art-prodotti"
-                  className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted"
-                >
-                  {articleProducts.length === 1 ? "Prezzo monitorato" : "Prezzi monitorati"}
-                </h2>
-                <div className="flex flex-col gap-3">
-                  {articleProducts.map((entry) => (
-                    <ProductPriceCard
-                      key={entry.product.id}
-                      entry={entry}
-                      eyebrow={
-                        entry.reason === "topic" && entry.topic ? entry.topic.name : undefined
-                      }
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {enrichment.topics.length > 0 && (
-              <div className="mt-8 border-t border-border pt-5">
-                <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
-                  Argomenti
-                </h2>
-                <ArticleTopics topics={enrichment.topics} skipHref={categoryHref} />
-              </div>
-            )}
-            <ComparisonGuides path={articleHref} title={post.title} exclude={articleRelated.related.map(item => item.slug)} />
-            <SourceList sources={enrichment.sources} />
-            <Faq entries={enrichment.faq} />
-            {articleRelated.story && <StoryTimelineSection story={articleRelated.story} />}
-
-            {authorProfile && (
-              <div className="mt-8 border-t border-border pt-5">
-                <AuthorCard author={authorProfile} />
-              </div>
-            )}
-
-            <InlineBannerPlaceholder
-              width="100%"
-              height={90}
-              className="mb-0"
-              adSlot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_ARTICLE_TOP}
-              adFormat="horizontal"
-              fullWidthResponsive={false}
-            />
           </div>
-          <ArticleRelatedPosts
-            posts={articleRelated.related}
-            byTopic={articleRelated.byTopic}
-          />
+          <Suspense fallback={null}>
+            <ArticleFooter post={post} enrichment={enrichment} articleHref={articleHref} categoryHref={categoryHref} />
+          </Suspense>
         </article>
 
-        <ArticleSidebar
-          articleSlug={articleSlug}
-          trendingPosts={trendingPosts}
-          postTitle={post.title}
-          shareUrl={shareUrl}
-          sidebarAdSlot={sidebarAdSlot}
-        />
+        <Suspense fallback={<div aria-hidden className="w-full lg:w-[320px] shrink-0 min-h-[250px]" />}>
+          <RankedSidebar
+            articleSlug={articleSlug}
+            postTitle={post.title}
+            shareUrl={shareUrl}
+            sidebarAdSlot={sidebarAdSlot}
+          />
+        </Suspense>
       </div>
     </div>
+  );
+}
+
+
+// Solo la sidebar attende la classifica. Il ripiego costa una richiesta e
+// serve esclusivamente quando non ci sono dati di lettura.
+async function RankedSidebar(props: Omit<Parameters<typeof ArticleSidebar>[0], "trendingPosts">) {
+  const mostRead = await fetchMostReadPosts({ limit: 9 }).catch(() => []);
+  const trendingPosts = mostRead.length
+    ? mostRead
+    : await fetchTrendingWeekAndMonth({ limit: 9 }).then(({ month }) => month).catch(() => []);
+  return <ArticleSidebar {...props} trendingPosts={trendingPosts} />;
+}
+
+async function ArticleFooter({ post, enrichment, articleHref, categoryHref }: {
+  post: PostWithMeta;
+  enrichment: ReturnType<typeof enrichArticle>;
+  articleHref: string;
+  categoryHref: string;
+}) {
+  const [articleRelated, articleProducts, authorProfile] = await Promise.all([
+    loadArticleRelated({ post, topics: enrichment.topics })
+      .catch(() => ({ related: [], byTopic: false, story: null })),
+    loadArticleProducts({ contentHtml: post.content, articleTopics: enrichment.topics }).catch(() => []),
+    post.authorSlug ? fetchAuthorBySlug(post.authorSlug).catch(() => null) : null,
+  ]);
+
+  return (
+    <>
+      <div className="px-3 pb-6 md:px-8 md:pb-8">
+        {/* Price Radar dentro l'articolo: il prezzo di cui si parla, con la
+            media registrata e la valutazione, invece del solo "è in
+            offerta". Compare unicamente se il prodotto è davvero associato —
+            ASIN citato nel pezzo o argomento specifico in comune. */}
+        {articleProducts.length > 0 && (
+          <section className="mt-8 border-t border-border pt-5" aria-labelledby="tj-art-prodotti">
+            <h2
+              id="tj-art-prodotti"
+              className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted"
+            >
+              {articleProducts.length === 1 ? "Prezzo monitorato" : "Prezzi monitorati"}
+            </h2>
+            <div className="flex flex-col gap-3">
+              {articleProducts.map((entry) => (
+                <ProductPriceCard
+                  key={entry.product.id}
+                  entry={entry}
+                  eyebrow={
+                    entry.reason === "topic" && entry.topic ? entry.topic.name : undefined
+                  }
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {enrichment.topics.length > 0 && (
+          <div className="mt-8 border-t border-border pt-5">
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
+              Argomenti
+            </h2>
+            <ArticleTopics topics={enrichment.topics} skipHref={categoryHref} />
+          </div>
+        )}
+        <ComparisonGuides path={articleHref} title={post.title} exclude={articleRelated.related.map(item => item.slug)} />
+        <SourceList sources={enrichment.sources} />
+        <Faq entries={enrichment.faq} />
+        {articleRelated.story && <StoryTimelineSection story={articleRelated.story} />}
+
+        {authorProfile && (
+          <div className="mt-8 border-t border-border pt-5">
+            <AuthorCard author={authorProfile} />
+          </div>
+        )}
+
+        <InlineBannerPlaceholder
+          width="100%"
+          height={90}
+          className="mb-0"
+          adSlot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_ARTICLE_TOP}
+          adFormat="horizontal"
+          fullWidthResponsive={false}
+        />
+      </div>
+      <ArticleRelatedPosts
+        posts={articleRelated.related}
+        byTopic={articleRelated.byTopic}
+      />
+    </>
   );
 }

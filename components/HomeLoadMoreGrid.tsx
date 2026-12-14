@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import PostsGrid from "./PostsGrid";
-import type { PostListItem } from "@/lib/api";
+import { articleCardData, type ArticleCardData } from "@/lib/articleCardData";
 import { fetchPosts } from "@/lib/tjApiClient";
 
 /**
@@ -23,15 +23,9 @@ const SERVER_PAGE_SIZE = 10;
 const MAX_DUPLICATE_PAGES = 3;
 
 interface HomeLoadMoreGridProps {
-  /** Compatibilità retro: alcuni callsite passano ancora i post iniziali SSR. */
-  initialPosts?: PostListItem[];
-  /**
-   * Tutti i post già consumati dall'API per il render iniziale, hero compresi.
-   * La griglia ne mostra solo una parte (`HomeContent` ne assegna i primi
-   * all'hero), ma senza il totale calcolerebbe una pagina di ripresa
-   * sbagliata e richiederebbe contenuti già a schermo. Default: `initialPosts`.
-   */
-  initialConsumedPosts?: PostListItem[];
+  initialPosts: ArticleCardData[];
+  /** Include hero e speciale senza serializzare le card escluse dalla griglia. */
+  initialSeenIds: number[];
   initialTotalPages: number;
   initialPagesConsumed: number;
   categoryId?: number;
@@ -40,15 +34,14 @@ interface HomeLoadMoreGridProps {
 
 export default function HomeLoadMoreGrid(props: HomeLoadMoreGridProps) {
   const {
-    initialPosts = [],
-    initialConsumedPosts,
+    initialPosts,
+    initialSeenIds,
     initialTotalPages,
     initialPagesConsumed,
     categoryId,
     emptyGridIsExpected,
   } = props;
-  const consumedPosts = initialConsumedPosts ?? initialPosts;
-  const [gridPosts, setGridPosts] = useState<PostListItem[]>(initialPosts);
+  const [gridPosts, setGridPosts] = useState<ArticleCardData[]>(initialPosts);
   const [hasMore, setHasMore] = useState(initialPagesConsumed < initialTotalPages);
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -56,7 +49,7 @@ export default function HomeLoadMoreGrid(props: HomeLoadMoreGridProps) {
   // `initialPagesConsumed`: quel contatore è espresso nella paginazione di
   // `tj/v1/home` (pagine da 20), incompatibile con quella di `/posts` (da 10).
   const nextPageRef = useRef(
-    Math.max(initialPagesConsumed, Math.floor(consumedPosts.length / SERVER_PAGE_SIZE)) + 1,
+    Math.max(initialPagesConsumed, Math.floor(initialSeenIds.length / SERVER_PAGE_SIZE)) + 1,
   );
   /** Pagine consecutive che non hanno portato nulla di nuovo. */
   const duplicatePagesRef = useRef(0);
@@ -67,7 +60,7 @@ export default function HomeLoadMoreGrid(props: HomeLoadMoreGridProps) {
   // ID già in griglia, aggiornato in modo sincrono per rilevare pagine di soli duplicati.
   // Seed con TUTTI i post già a schermo (hero incluso): altrimenti un articolo
   // dell'hero potrebbe ricomparire nella griglia come duplicato visibile.
-  const seenIdsRef = useRef<Set<number>>(new Set(consumedPosts.map((p) => p.id)));
+  const seenIdsRef = useRef<Set<number>>(new Set(initialSeenIds));
 
   const loadNextPage = useCallback(async () => {
     if (loadingRef.current || !hasMore) return;
@@ -77,10 +70,11 @@ export default function HomeLoadMoreGrid(props: HomeLoadMoreGridProps) {
     setLoadError(false);
     try {
       const data = await fetchPosts(pageToFetch, categoryId);
+      if (data._error) throw new Error("Archivio non disponibile");
       if (data.posts?.length) {
-        const newPosts = data.posts.filter(
-          (p: PostListItem) => !seenIdsRef.current.has(p.id)
-        );
+        const newPosts = data.posts
+          .filter((post) => !seenIdsRef.current.has(post.id))
+          .map(articleCardData);
         const totalPages = data.totalPages ?? 1;
         if (newPosts.length === 0) {
           // Solo duplicati: può capitare per un disallineamento fra la
@@ -116,7 +110,7 @@ export default function HomeLoadMoreGrid(props: HomeLoadMoreGridProps) {
 
   // Infinite scroll: carica automaticamente quando il fondo entra in viewport.
   useEffect(() => {
-    if (!hasMore || isLoading) return;
+    if (!hasMore || isLoading || loadError) return;
     const node = sentinelRef.current;
     if (!node) return;
     if (!("IntersectionObserver" in window)) return;
@@ -135,15 +129,7 @@ export default function HomeLoadMoreGrid(props: HomeLoadMoreGridProps) {
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasMore, isLoading, loadNextPage, gridPosts.length]);
-
-  // Se la griglia è dispari e ci sono altre pagine, prova a bilanciare automaticamente.
-  useEffect(() => {
-    if (isLoading || !hasMore) return;
-    if (gridPosts.length > 0 && gridPosts.length % 2 !== 0) {
-      void loadNextPage();
-    }
-  }, [gridPosts.length, hasMore, isLoading, loadNextPage]);
+  }, [hasMore, isLoading, loadError, loadNextPage, gridPosts.length]);
 
   return (
     <>

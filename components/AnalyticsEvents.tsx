@@ -54,7 +54,7 @@ export default function AnalyticsEvents() {
       }
 
       if (/^\/price-radar\/[A-Z0-9]{10}$/i.test(path)) {
-        window.gtag("event", "price_radar_view_item", {
+        trackEvent("price_radar_view_item", {
           item_id: path.split("/").pop(),
         });
       }

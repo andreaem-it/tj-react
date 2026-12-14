@@ -1,0 +1,1 @@
+export const PRICE_RADAR_REVALIDATE_SECONDS = 300;
